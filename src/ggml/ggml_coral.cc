@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "runtime/memory_trace.h"
 #include "ggml_coral.h"
 #include "planner/ggml_fusion.h"
 #include "ggml-backend-impl.h"
@@ -163,8 +164,9 @@ struct BackendContext {
 
     void RefreshWeightGeneration() {
         if (weight_generation == registration.weight_generation) return;
-        // MPACT owns a read-only binding cache below the HAL. Rebuilding the
-        // entire device prevents stale data even when host addresses are reused.
+        // Rebuild our HAL objects and prepared snapshots. The pinned simulator
+        // is process-global: this does NOT explicitly invalidate its sampled
+        // read-only cache. M6 documents and measures that lower-layer gap.
         // Build the replacement before discarding healthy caches.
         device.Reset();
         ffn_modules.clear();
@@ -273,6 +275,7 @@ struct BackendContext {
         // Execution occurs at the first member; the contiguous region has no
         // observable intermediates. Publish Y only after the whole call passes.
         std::memcpy(destination->data, output.data(), output.size() * sizeof(float));
+        runtime::memory::Event("ggml_publish_copy", output.size() * sizeof(float));
         ++registration.stats.ffn_calls;
         registration.stats.ffn_members_skipped += plan.members.size();
         if (registration.options.ffn_trace) {
@@ -311,6 +314,7 @@ struct BackendContext {
         const auto before = device.stats();
         const auto output = module->second->Run(bindings);
         std::memcpy(node->data, output.data(), output.size() * sizeof(float));
+        runtime::memory::Event("ggml_publish_copy", output.size() * sizeof(float));
         ++registration.stats.pointwise_calls;
         if (registration.options.trace) {
             const auto after = device.stats();
@@ -383,6 +387,7 @@ struct BackendContext {
         // Publish only this node's fully validated result. A later graph error
         // fails the whole graph; no CPU replay or success status is fabricated.
         std::memcpy(node->data, output.data(), output.size() * sizeof(float));
+        runtime::memory::Event("ggml_publish_copy", output.size() * sizeof(float));
         ++registration.stats.matmuls;
         if (registration.options.trace) {
             const auto after = device.stats();

@@ -85,6 +85,22 @@ target_link_libraries(coral_m1_runtime PRIVATE
     coralnpu_metrics_runtime::stats_collector
 )
 
+# Optional Linux link-time diagnostics; upstream checkouts remain untouched.
+option(CORAL_MEMORY_TRACE "Build opt-in host/HAL/simulator memory tracing" OFF)
+if(CORAL_MEMORY_TRACE)
+    target_sources(coral_m1_runtime PRIVATE src/runtime/memory_trace.cc)
+    target_compile_definitions(coral_m1_runtime PUBLIC CORAL_MEMORY_TRACE=1)
+    target_include_directories(coral_m1_runtime SYSTEM PRIVATE
+        "${PROJECT_SOURCE_DIR}/repos/llama.cpp/vendor")
+    foreach(symbol IN ITEMS
+        iree_hal_allocator_allocate_buffer iree_hal_buffer_recycle iree_hal_buffer_release
+        iree_hal_simulator_issue_dispatch_inline
+        iree_hal_coralnpu_simulator_load_elf_with_layout iree_hal_coralnpu_simulator_zero_mem
+        coralnpu_simulator_write_mem coralnpu_simulator_read_mem coralnpu_simulator_destroy)
+        target_link_options(coral_m1_runtime INTERFACE "LINKER:--wrap=${symbol}")
+    endforeach()
+endif()
+
 # Shared diagnostic tensor I/O, separate from the reusable VM/HAL runtime.
 add_library(coral_ffn_io STATIC src/support/ffn_io.cc)
 target_link_libraries(coral_ffn_io PUBLIC coral_ffn_artifact)

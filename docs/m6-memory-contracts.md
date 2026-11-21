@@ -1,0 +1,93 @@
+# M6 memory contracts and accounting
+
+Status: step 1 baseline. No pooling, placement, or residency optimization is enabled by this work.
+
+## Ownership and synchronization
+
+The supported execution model remains F32, static shapes, one host thread, synchronous VM/HAL calls.
+A successful call publishes an owning result only after device execution and ABI checks.
+An execution failure poisons its context; no partial output or implicit CPU replay is allowed.
+
+| Object | Owner and lifetime | Mutation and identity | Release / invalidation |
+|---|---|---|---|
+| GGML weights | Model / GGML buffer; borrowed during preparation | Cache identity includes ordered tensor, buffer, data, shape and layout; immutable registration is a caller promise | Caller invalidates between graph calls before replacement or mutation |
+| Prepared weights | Owning HAL snapshots; retain DeviceState | Native or transposed ABI; share across compatible M profiles on the same device | Destroy snapshots on generation changes; never modify them in place |
+| Caller activation | Caller; borrowed until synchronous Run returns | Values can change every invocation, including at the same address | No value caching permitted by the runtime contract |
+| Module activation HAL buffer | Module; allocated on first call | Same shape/capacity, overwritten each call | Released with module; cannot share across device owners |
+| Padding vector | RunRows invocation | Zero-initialized B x D; copies only logical M rows | Destroyed on return; shrinking M must not expose old tail data |
+| VM temporaries and output | IREE allocator / VM references | Reuse/alias decisions belong to the compiled program and HAL | Released when last reference dies; a physical slot may have several semantic roles |
+| Caller result vector | Invocation, then caller | Fresh owning B x D storage; resize crops logical rows without another copy | Caller controls lifetime; cannot pool behind a live owning return value |
+| GGML destination | Scheduler / graph allocation | Runtime result copied here after successful execution | Scheduler controls reuse, views and external consumers |
+| Simulator read-only cache | Process-global simulator backend | Host pointer + length + sampled content hash, **not** model generation | Not explicitly cleared by DeviceContext::Reset; see gap below |
+| Simulator writable staging | Dispatch-local address planning | Upload before run, read back after run; may alias within one dispatch | Address reuse alone does not establish cross-dispatch data validity |
+
+A model generation and a device-owner identity are different from a simulator lifetime.
+None may be treated as interchangeable. A future residency implementation needs explicit owner,
+generation, capacity, valid/dirty ranges, synchronization and invalidation transitions.
+
+## Important lower-layer gaps found during step 1
+
+The pinned `runtime/sim/simulator_backend.c` holds a process-global `cached_sim`.
+Its successful MPACT dispatch path reuses that instance. Recreating our HAL DeviceContext does
+not destroy it or call `iree_hal_simulator_inline_forget`. Earlier comments claiming that
+DeviceContext recreation clears this cache were too strong and have been corrected.
+
+`simulator_inline.c` hashes all bytes only for bindings of at most 4096 bytes. Larger bindings
+use 256 eight-byte samples. The source explicitly notes that sparse same-address changes can
+go undetected. Dispatch read-only access is not a promise of immutability across calls:
+activations and generated intermediate values also change. Reallocated weight snapshots can
+also reuse addresses. Existing M5 numerical tests did not prove safety for arbitrary sparse updates.
+
+The current measured FFN path marks all bindings writable and does not enter the read-only
+cache. Consequently these observations do not establish a current sparse-update failure in that
+path. They are correctness requirements before enabling immutable residency. Step 1 does not
+enable it or claim a reproduced stale-output failure.
+
+## Accounting boundaries
+
+1. **Host work:** semantic bytes copied by weight transpose, padding, result publication;
+   vector capacity requested/zero-initialized is reported separately. A zero-init count is not
+   an additional upload, and crop-by-resize is not a tensor copy. These are source-level byte
+   counts, not CPU cache-line or allocator-overhead measurements.
+2. **Host <-> HAL:** existing explicit input/weight copies and output readback. Both devices
+   share a host-visible heap, so an H2D API name here does not imply a physical bus transfer.
+3. **Host <-> simulated memory:** exact sizes passed to simulator write_mem/read_mem,
+   separated into binding payload, firmware ELF/zeroing, local scratch zeroing, and control/observer traffic.
+   Control includes dispatch tables, requests and existing instruction-statistics reads.
+4. **Guest loads/stores and DMA:** not counted. Host simulator API transfers do not measure
+   physical DDR bandwidth, TCM accesses made by kernels, cache misses, or DMA overlap.
+
+Do not add these layers and call the sum hardware traffic. Report both direction and layer.
+Firmware metadata caching does not imply firmware bytes remain resident: the pinned ELF loader
+still writes PT_LOAD segments on every dispatch.
+
+## Instrumentation and attribution
+
+Configure `CORAL_MEMORY_TRACE=ON` and set `CORAL_MEMORY_TRACE` to a **new** JSONL filename.
+Both are required. The normal build compiles the boundary events to no-ops.
+Linux linker `--wrap` records the actual allocator, dispatch, ELF loader and simulator memory
+calls in the pinned static libraries. No upstream source is changed by this step; existing Coral integration changes in IREE are retained.
+
+The recorder forwards each call exactly once, streams records without retaining transfer history,
+and never writes host pointers, tensor values, model paths or credentials. Simulated numeric
+addresses are architectural addresses, not host addresses. A trace I/O or mapping error terminates
+the diagnostic run instead of presenting incomplete accounting as valid.
+
+Allocation IDs cover successful HAL allocation requests and are retired on deallocation.
+Input and output spans are recorded per invocation. Bindings carry allocation ID, byte offset,
+length and access mode, which permits alias-aware reconstruction. Final-output attribution applies
+only to its last dispatch; other anonymous slots remain internal/workspace.
+
+A read-only binding with no observed upload is called **read-only transfer avoided**.
+Same-dispatch alias reuse is excluded. This is observed transfer behavior, not an internal
+cache hit/miss counter. Cache refresh versus initial admission cannot be reliably separated
+without an upstream cache event interface, so no fabricated distinction is reported.
+
+Heap statistics come from IREE's enabled allocator statistics. They cover tensor-buffer backing
+allocations, not total process RSS, VM objects, C++ vectors or the simulator's own host memory.
+Host-vector requests are separately counted. Stable HAL high-water is not proof of bounded
+simulator cache or total process memory.
+
+The evidence checker reconciles dispatch/call counts, logical copies, per-binding versus total
+payload bytes, allocation/free pairs, and full trace completion. Traced timings include JSON
+instrumentation and must not be used as an optimization speedup result.
