@@ -7,6 +7,7 @@
 #include "runtime/sim/simulator_backend.h"
 
 namespace coral::runtime::detail {
+class WeightResidency;
 struct WeightSpan {
     const void *data = nullptr;
     std::size_t bytes = 0;
@@ -23,17 +24,22 @@ iree_status_t ValidateWeightReadbacks(
     const bool *writable, ReadbackPlan *plan);
 
 // An execution backend using upstream MPACT/ELF/dispatch APIs. It owns its
-// simulator and retains no read-only bindings across dispatches (zero budget).
+// simulator. Zero budget retains no weights; positive budgets use explicit
+// snapshot generations and a device-owned address planner.
 // Like DeviceContext, this object and all upstream simulator calls are confined
 // to one host thread. No diagnostic link wrappers are needed for the policy.
 class WeightReadbackBackend {
   public:
-    explicit WeightReadbackBackend(RuntimeStats &stats) : stats_(stats) {}
+    WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options);
     ~WeightReadbackBackend();
     WeightReadbackBackend(const WeightReadbackBackend &) = delete;
     WeightReadbackBackend &operator=(const WeightReadbackBackend &) = delete;
     iree_hal_coralnpu_exec_backend_t Make();
-    void BeginFFN(const std::array<WeightSpan, 3> &weights);
+    std::uint64_t NewIdentity();
+    void Release(std::uint64_t identity) noexcept;
+    void Invalidate() noexcept;
+    void BeginFFN(const std::array<WeightSpan, 3> &weights,
+                  std::uint64_t identity, std::uint32_t layout);
     void EndFFN() noexcept;
   private:
     static iree_status_t Dispatch(
@@ -42,6 +48,10 @@ class WeightReadbackBackend {
         iree_host_size_t ordinal, iree_host_size_t local_memory,
         const iree_hal_coralnpu_run_hooks_t *hooks);
     RuntimeStats &stats_;
+    DeviceOptions options_;
+    std::unique_ptr<WeightResidency> residency_;
+    std::uint64_t identity_ = 0;
+    std::uint32_t layout_ = 0;
     coralnpu_simulator_t *simulator_ = nullptr;
     std::array<WeightSpan, 3> weights_{};
     bool active_ = false;

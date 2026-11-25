@@ -77,12 +77,23 @@ FFNRunnerOptions ParseFFNOptions(int argc, char **argv, bool coral) {
             Require(value == "keep" || value == "skip", "FFN weight readback must be keep or skip");
             result.skip_weight_readback = value == "skip";
         }
+        else if (flag == "--weight-residency-bytes" && coral) {
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result.weight_budget);
+            Require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size() &&
+                    result.weight_budget <= (1ull << 30), "invalid weight budget");
+        }
+        else if (flag == "--weight-residency-policy" && coral) {
+            Require(value == "pin-first" || value == "lru", "unknown weight residency policy");
+            result.residency_policy = value;
+        }
         else if (flag == "--capacity-m" && coral) result.capacity_m = Count(value, kMaxElements);
         else if (flag == "--repeat") result.repeat = Count(value, 100);
         else if (flag == "--recreate" && coral) result.recreate = Count(value, 16);
         else throw std::invalid_argument("unknown option: " + flag);
     }
     if (result.help) return result;
+    Require(!result.weight_budget || result.skip_weight_readback,
+            "weight residency requires --ffn-weight-readback skip");
     Require(!result.inputs.empty() && result.inputs.size() <= 64 && !result.output.empty() &&
             (!coral || !result.artifact.empty()), "inputs, new output and (for Coral) artifact are required");
     Require(result.repeat * result.recreate * result.inputs.size() <= 1024,

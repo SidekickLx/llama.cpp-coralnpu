@@ -570,8 +570,8 @@ cmake -S . -B build/m1 \
 ctest --test-dir build/m1 --output-on-failure
 ~~~
 
-Expect six passing tests: three M1 shapes, `m2_adapter_boundaries`,
-`m3_ffn_planner`, and `m6_weight_readback_aliases`.
+Expect seven passing tests: three M1 shapes, `m2_adapter_boundaries`,
+`m3_ffn_planner`, `m6_weight_readback_aliases`, and `m6_weight_residency_policy`.
 The adapter suite runs 23 isolated cases with 95 checks covering capability
 queries, CPU routing, mixed graphs, mutable/immutable weights, cache reuse,
 and failure propagation. CTest registers artifact-dependent tests only after
@@ -681,7 +681,15 @@ adds `--ffn-weight-readback skip` to both Coral runners. It is disabled by defau
 and retains no weight reuse across dispatches. It removes the three prepared
 weights' simulator readbacks while preserving their uploads and all activation
 and workspace synchronization. The guide includes the API, reproduction command,
-alias/lifecycle checks and measured results; budgeted residency remains future work.
+alias/lifecycle checks and measured results.
+
+[Budgeted FFN weight residency](docs/m6-weight-residency.md) now adds
+`--weight-residency-bytes N` and `--weight-residency-policy pin-first|lru`.
+It requires readback skipping and defaults to zero bytes. The device owns
+aligned resident allocations, checks snapshot generation/layout, and retires
+entries on replacement or release. Activation/workspace staging stays unchanged.
+The report compares constrained and full budgets and includes actual transfer
+counts, numerical controls and simulator timings.
 
 ### Performance measurements
 
@@ -796,7 +804,8 @@ will be assigned separately from development milestones.
 
 Original work is licensed under the [MIT License](LICENSE). Referenced and
 downloaded upstream projects and models retain their respective licenses;
-this repository does not relicense third-party materials.
+this repository does not relicense third-party materials. The adapted CoralNPU
+dispatch protocol retains Apache-2.0; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 M3 development: [interface and semantic contract](docs/m3-contracts.md) and
 [upstream graph integration](docs/m3-graph-export.md), plus

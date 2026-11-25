@@ -108,6 +108,13 @@ void Accumulate(const RuntimeStats &before, const RuntimeStats &after) {
         after.ffn_weight_readbacks_skipped - before.ffn_weight_readbacks_skipped;
     sum.ffn_weight_readback_bytes_saved +=
         after.ffn_weight_readback_bytes_saved - before.ffn_weight_readback_bytes_saved;
+    sum.ffn_weight_uploads_avoided += after.ffn_weight_uploads_avoided - before.ffn_weight_uploads_avoided;
+    sum.ffn_weight_upload_bytes_saved += after.ffn_weight_upload_bytes_saved - before.ffn_weight_upload_bytes_saved;
+    sum.weight_residency_evictions += after.weight_residency_evictions - before.weight_residency_evictions;
+    sum.weight_residency_invalidations += after.weight_residency_invalidations - before.weight_residency_invalidations;
+    sum.weight_resident_bytes = after.weight_resident_bytes;
+    sum.weight_resident_peak_bytes = std::max(sum.weight_resident_peak_bytes,
+                                             after.weight_resident_peak_bytes);
     sum.ffn_padded_rows += after.ffn_padded_rows - before.ffn_padded_rows;
     sum.ffn_cropped_rows += after.ffn_cropped_rows - before.ffn_cropped_rows;
     sum.ffn_boundary_ms += after.ffn_boundary_ms - before.ffn_boundary_ms;

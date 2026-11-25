@@ -214,6 +214,13 @@ struct DeviceState {
     Device coral_device;
     Module hal_module;
 
+    void Poison() noexcept {
+        poisoned = true;
+        // VM errors and post-dispatch ABI/output failures must retire residency
+        // too, not only failures returned by the simulator dispatch callback.
+        if (readback_backend) readback_backend->Invalidate();
+    }
+
     void RequireHealthy() const {
         if (poisoned) {
             throw std::runtime_error(
@@ -337,7 +344,7 @@ struct DeviceState {
         auto backend = iree_hal_coralnpu_simulator_backend_make(
             coralnpu_simulator_mpact_create, IREE_SV("mpact"));
         if (options.skip_ffn_weight_readback) {
-            readback_backend = std::make_unique<WeightReadbackBackend>(counters);
+            readback_backend = std::make_unique<WeightReadbackBackend>(counters, options);
             backend = readback_backend->Make();
         }
         Check(iree_hal_coralnpu_device_create(IREE_SV("coralnpu"), &coral_params, &create_params,
@@ -416,10 +423,20 @@ struct FFNWeightState {
     PreparedWeight gate;
     PreparedWeight up;
     PreparedWeight down;
+    std::uint64_t identity = 0;
     FFNWeightState(const DeviceContext &device, TensorBinding gate_binding,
                    TensorBinding up_binding, TensorBinding down_binding)
         : gate(device, gate_binding, true), up(device, up_binding, true),
-          down(device, down_binding, true) {}
+          down(device, down_binding, true) {
+        auto *backend = gate.state_->device->readback_backend.get();
+        if (backend) identity = backend->NewIdentity();
+    }
+    ~FFNWeightState() {
+        // Retire before releasing HAL buffers, even if an allocator reuses the
+        // exact host address for the next model generation.
+        auto *backend = gate.state_->device->readback_backend.get();
+        if (backend) backend->Release(identity);
+    }
 };
 
 struct ModuleState {
@@ -485,6 +502,8 @@ void TensorBinding::Validate(std::size_t expected_rows, std::size_t expected_col
 
 DeviceContext::DeviceContext(DeviceOptions options)
     : state_(std::make_shared<detail::DeviceState>(options)) {
+    if (options.weight_residency_budget_bytes && !options.skip_ffn_weight_readback)
+        throw std::invalid_argument("weight residency requires immutable FFN readback skipping");
     state_->Initialize();
 }
 DeviceContext::~DeviceContext() = default;
@@ -563,7 +582,7 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
         iree_vm_context_create_with_modules(owner.instance.get(), IREE_VM_CONTEXT_FLAG_NONE, 2,
                                             modules, allocator, context.put());
     if (!iree_status_is_ok(status)) {
-        owner.poisoned = true; // A module initializer may already have run.
+        owner.Poison(); // A module initializer may already have run.
         Check(status, "initialize VM context (host numerical kernels are disabled)");
     }
     Check(
@@ -604,7 +623,7 @@ std::vector<float> LoadedModule::Run(TensorBinding activation, const PreparedWei
         return state_->Invoke();
     } catch (...) {
         // No partial output is returned and no implicit CPU replay is attempted.
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }
@@ -728,7 +747,7 @@ std::vector<float> PointwiseModule::Run(const std::vector<TensorBinding> &bindin
         }
         return state_->Invoke();
     } catch (...) {
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }
@@ -802,7 +821,8 @@ namespace {
 class FFNReadbackScope {
   public:
     FFNReadbackScope(detail::WeightReadbackBackend *backend,
-                     const std::array<iree_hal_buffer_view_t *, 3> &views)
+                     const std::array<iree_hal_buffer_view_t *, 3> &views,
+                     std::uint64_t identity, std::uint32_t layout)
         : backend_(backend) {
         if (!backend_) return;
         try {
@@ -820,7 +840,7 @@ class FFNReadbackScope {
                 ++mapped_;
                 spans[i] = {mappings_[i].contents.data, mappings_[i].contents.data_length};
             }
-            backend_->BeginFFN(spans);
+            backend_->BeginFFN(spans, identity, layout);
             entered_ = true;
         } catch (...) {
             Unmap();
@@ -877,12 +897,13 @@ std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWei
         PushBuffer(clear.inputs, up.view.get());
         PushBuffer(clear.inputs, down.view.get());
         FFNReadbackScope readback(owner.readback_backend.get(),
-                                 {gate.view.get(), up.view.get(), down.view.get()});
+                                 {gate.view.get(), up.view.get(), down.view.get()},
+                                 weights.state_->identity, static_cast<std::uint32_t>(weights.state_->layout));
         return state_->Invoke();
     } catch (...) {
         // An attempted dispatch may have changed device state. Do not retry
         // this context or expose a partially computed output.
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }

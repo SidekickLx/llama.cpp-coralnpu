@@ -22,6 +22,8 @@ struct FFNRunnerOptions {
     std::size_t repeat = 3;
     std::size_t recreate = 1;
     bool skip_weight_readback = false;
+    std::size_t weight_budget = 0;
+    std::string residency_policy = "pin-first";
     bool help = false;
 };
 FFNRunnerOptions ParseFFNOptions(int argc, char **argv, bool coral);

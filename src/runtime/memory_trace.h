@@ -10,6 +10,8 @@ namespace coral::runtime::memory {
 // Diagnostic-only, single-host-thread tracing. No host addresses or tensor
 // values are written. IDs are process-local, not persistent cache keys.
 #ifdef CORAL_MEMORY_TRACE
+void Residency(const char *reason, std::uint64_t owner, std::uint64_t identity, std::uint64_t current,
+               std::uint64_t peak, std::uint64_t budget) noexcept;
 bool Enabled() noexcept;
 void Event(const char *kind, std::size_t bytes) noexcept;
 void Device(const void *identity) noexcept;
@@ -26,6 +28,8 @@ class Call {
     bool completed_ = false;
 };
 #else
+inline void Residency(const char *, std::uint64_t, std::uint64_t, std::uint64_t,
+                      std::uint64_t, std::uint64_t) noexcept {}
 inline bool Enabled() noexcept { return false; }
 inline void Event(const char *, std::size_t) noexcept {}
 inline void Device(const void *) noexcept {}

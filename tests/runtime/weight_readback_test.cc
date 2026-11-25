@@ -93,6 +93,7 @@ void CheckLifecycle(const FFNRunnerOptions &options) {
     DeviceContext baseline;
     DeviceOptions policy;
     policy.skip_ffn_weight_readback = true;
+    policy.weight_residency_budget_bytes = options.weight_budget;
     DeviceContext optimized(policy);
     const auto *source_address = inputs.values[1].data();
     const auto weight_index = std::min<std::size_t>(17, inputs.values[1].size() - 1);
@@ -129,12 +130,18 @@ void CheckLifecycle(const FFNRunnerOptions &options) {
         }
         Require(saw_changed_output, "activation/weight test did not change the output");
         const auto stats = optimized.stats();
+        const auto aligned_weight = (inputs.values[1].size() * sizeof(float) + 63u) & ~std::size_t(63u);
+        const bool resident = options.weight_budget >= 3 * aligned_weight;
+        Require(stats.ffn_weight_uploads_avoided == (resident ? 6 : 0) &&
+                stats.weight_resident_peak_bytes <= options.weight_budget,
+                "replacement/reset residency evidence differs");
         Require(stats.calls_completed == 4 && stats.ffn_weight_readbacks_skipped == 12 &&
                 stats.ffn_weight_readback_bytes_saved ==
                     4 * 3 * inputs.values[1].size() * sizeof(float) &&
                 stats.failed_dispatches == 0 && stats.observer_errors == 0,
                 "incomplete readback or context-reset evidence");
     }
+    Require(optimized.stats().weight_resident_bytes == 0, "released snapshots remained resident");
 }
 } // namespace
 

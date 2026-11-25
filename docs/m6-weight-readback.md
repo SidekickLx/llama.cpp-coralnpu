@@ -3,6 +3,8 @@
 Status: the readback-only gate is implemented and accepted. It is **opt-in** and
 uses a zero cross-dispatch weight-residency budget. Budgeted residency, buffer
 pools, placement policy and writable intermediate residency remain separate work.
+The subsequent [budgeted residency gate](m6-weight-residency.md) is implemented
+separately; all measurements on this page retain the zero-budget policy.
 
 In the fixed stories260K F32 replay, 20 FFN calls still upload their three
 weights 60 times, but read them back **zero times instead of 60**. This saves
@@ -92,8 +94,8 @@ FFN artifacts cannot demonstrate this optimization.
 The summary should report `ffn_weight_readbacks_skipped=60` and
 `ffn_weight_readback_bytes_saved=2641920` for this replay.
 These count simulator payload readback, not host-to-HAL copies or bus bandwidth.
-`weight_residency_budget_bytes=0` is fixed in this first gate; a nonzero budget
-has no public configuration yet.
+This first gate uses `weight_residency_budget_bytes=0`. The subsequent residency
+guide documents the optional nonzero budget.
 
 The standalone `coral-ffn-runner` accepts the same switch with its existing
 `--artifact`, `--inputs`, `--output` and optional layout/capacity arguments.
@@ -216,7 +218,6 @@ model capture, M4 region, M5 P1 and M5 P2 acceptance workflows; substitute new
 paths when regenerating those fixtures. The verifier always creates a new
 evidence directory and never overwrites earlier results.
 
-Next: implement explicit weight identity/generation/layout and byte-budgeted
-residency, then test zero, less-than-one-layer, constrained and full budgets.
-Do not promote the prototype's pointer/sample-hash reuse into the production
-contract. Intermediate residency and buffer pooling require their own gates.
+The follow-up [residency gate](m6-weight-residency.md) implements explicit
+identity/generation/layout and budget controls, with independent acceptance.
+Intermediate residency and buffer pooling still require their own gates.

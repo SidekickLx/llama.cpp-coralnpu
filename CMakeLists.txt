@@ -67,7 +67,8 @@ add_subdirectory("${CORALNPU_SOURCE_DIR}/third_party/iree"
 add_subdirectory(src/artifacts)
 
 add_library(coral_m1_runtime STATIC
-    src/runtime/matmul_runtime.cc src/runtime/weight_readback_backend.cc)
+    src/runtime/matmul_runtime.cc src/runtime/weight_readback_backend.cc
+    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc)
 target_include_directories(coral_m1_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(coral_m1_runtime PRIVATE
     coral_ffn_artifact
@@ -122,6 +123,11 @@ endif()
 # Configuration never exports, compiles or executes a test artifact.
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(coral-weight-residency-test tests/runtime/weight_residency_test.cc)
+    target_link_libraries(coral-weight-residency-test PRIVATE coral_m1_runtime
+        coralnpu_runtime::sim::simulation)
+    target_compile_options(coral-weight-residency-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_weight_residency_policy COMMAND coral-weight-residency-test)
     add_executable(coral-weight-readback-test tests/runtime/weight_readback_test.cc)
     target_link_libraries(coral-weight-readback-test PRIVATE coral_m1_runtime coral_ffn_io
         coralnpu_runtime::sim::simulation)

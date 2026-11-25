@@ -185,6 +185,11 @@ void Deallocate(iree_hal_buffer_t *buffer) noexcept {
                  {"bytes", entry->second.length}});
     trace.allocations.erase(entry);
 }
+void Residency(const char *reason, std::uint64_t owner, std::uint64_t identity, std::uint64_t current,
+               std::uint64_t peak, std::uint64_t budget) noexcept {
+    Trace().Write({{"event", "residency"}, {"reason", reason}, {"owner", owner}, {"identity", identity},
+                   {"resident_bytes", current}, {"peak_bytes", peak}, {"budget_bytes", budget}});
+}
 void BeginDispatch(coralnpu_simulator_t *sim,
                    const iree_hal_executable_dispatch_state_v0_t *state,
                    const bool *writable, std::size_t ordinal) noexcept {

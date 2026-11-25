@@ -1,7 +1,8 @@
 # M6 memory contracts and accounting
 
-Status: step 1 baseline plus the opt-in [weight readback gate](m6-weight-readback.md).
-No pooling, placement, or cross-dispatch weight residency is enabled.
+Status: step 1 baseline, the opt-in [weight readback gate](m6-weight-readback.md),
+and [budgeted weight residency](m6-weight-residency.md).
+Pooling, general placement and writable-intermediate residency remain future work.
 
 ## Ownership and synchronization
 
@@ -20,7 +21,7 @@ An execution failure poisons its context; no partial output or implicit CPU repl
 | Caller result vector | Invocation, then caller | Fresh owning B x D storage; resize crops logical rows without another copy | Caller controls lifetime; cannot pool behind a live owning return value |
 | GGML destination | Scheduler / graph allocation | Runtime result copied here after successful execution | Scheduler controls reuse, views and external consumers |
 | Default simulator read-only cache | Process-global simulator backend | Host pointer + length + sampled content hash, **not** model generation | Not explicitly cleared by DeviceContext::Reset; see gap below |
-| Opt-in FFN readback backend | DeviceState owns its MPACT simulator; modules and snapshots retain that owner | Only owning FFN weight snapshots receive immutable sharing; actual dispatch aliases are checked | Forget read-only cache before/after every dispatch, and before simulator destruction; Reset preserves the option but creates a new owner |
+| Opt-in FFN readback/residency backend | DeviceState owns MPACT and the residency planner; modules and snapshots retain that owner | Only owning FFN snapshots receive immutable sharing; dispatch aliases are checked; identities are owner-local monotonically assigned generations | Zero budget forgets the upstream cache each dispatch; positive budget retires owned entries on snapshot release, eviction or failure; Reset creates a new owner |
 | Simulator writable staging | Dispatch-local address planning | Upload before run, read back after run; may alias within one dispatch | Address reuse alone does not establish cross-dispatch data validity |
 
 A model generation and a device-owner identity are different from a simulator lifetime.
@@ -53,7 +54,7 @@ rejects writable overlaps, crossing ranges and any other read-only binding.
 The scope admits only prepared FFN weights from the validated artifact ABI;
 it does not prove arbitrary kernel machine code cannot write an input.
 
-The read-only cache is forgotten before and after every dispatch, including
+With a zero residency budget, the read-only cache is forgotten before and after every dispatch, including
 failed dispatches, so every weight is uploaded again. This removes valid reuse
 entries; it does not erase old bytes in simulated DDR. A retained-byte budget of
 zero is therefore a reuse policy, not a claim that simulator memory is zeroed.
@@ -61,6 +62,23 @@ Generation replacement destroys old snapshots; owner reset cannot reuse their
 device bindings. Old externally retained modules/snapshots keep their original
 owner alive and cannot be mixed with the new owner. Execution failure still
 poisons the runtime context.
+
+With a positive budget, the backend uses its own address planner and the
+upstream-derived dispatch protocol instead of the sampled-hash cache. A snapshot
+generation identifies one ordered gate/up/down set; layout and physical lengths
+are checked on reuse. Each matrix is aligned to 64 bytes, and a set is admitted
+atomically. Whole bindings can hit; partial bindings stream. Destruction of
+FFNWeightState retires the set before releasing its HAL buffers. No caller pointer
+is a persistent identity, and no content hash establishes validity.
+
+The planner first reserves the dispatch's complete all-streaming footprint above
+the DMA trace region. Resident allocations occupy disjoint holes from high DDR
+downward. Staging pressure may evict even pinned sets. The budget counts reserved
+aligned weight extents, including admitted matrices not uploaded yet; it is not
+valid payload bytes, host RSS, workspace capacity or total device allocation.
+Each successful dispatch publishes hit counters; execution failure clears valid
+residency and poisons the context. A later eviction never moves an existing live
+allocation or introduces an uncounted device copy.
 
 ## Accounting boundaries
 

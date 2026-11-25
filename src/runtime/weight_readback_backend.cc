@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: MIT
 #include "weight_readback_backend.h"
+#include "weight_residency.h"
 #include "runtime/sim/simulator_inline.h"
 #include <limits>
 #include <stdexcept>
+
+#ifdef CORAL_MEMORY_TRACE
+namespace coral::runtime::memory {
+void BeginDispatch(coralnpu_simulator_t *, const iree_hal_executable_dispatch_state_v0_t *,
+                   const bool *, std::size_t) noexcept;
+void EndDispatch(iree_status_t) noexcept;
+}
+#endif
 
 namespace coral::runtime::detail {
 namespace {
@@ -84,7 +93,14 @@ iree_status_t ValidateWeightReadbacks(
     return iree_ok_status();
 }
 
+WeightReadbackBackend::WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options)
+    : stats_(stats), options_(options),
+      residency_(std::make_unique<WeightResidency>(stats, options)) {}
+std::uint64_t WeightReadbackBackend::NewIdentity() { return residency_->NewIdentity(); }
+void WeightReadbackBackend::Release(std::uint64_t identity) noexcept { residency_->Release(identity); }
+void WeightReadbackBackend::Invalidate() noexcept { residency_->Clear(); }
 WeightReadbackBackend::~WeightReadbackBackend() {
+    residency_->Clear();
     if (simulator_) {
         iree_hal_simulator_inline_forget(simulator_);
         coralnpu_simulator_destroy(simulator_);
@@ -97,13 +113,17 @@ iree_hal_coralnpu_exec_backend_t WeightReadbackBackend::Make() {
     backend.dispatch = Dispatch;
     return backend;
 }
-void WeightReadbackBackend::BeginFFN(const std::array<WeightSpan, 3> &weights) {
+void WeightReadbackBackend::BeginFFN(const std::array<WeightSpan, 3> &weights,
+                                      std::uint64_t identity, std::uint32_t layout) {
     if (active_) throw std::logic_error("nested FFN weight policy scope");
     weights_ = weights;
+    identity_ = identity;
+    layout_ = layout;
     active_ = true;
 }
 void WeightReadbackBackend::EndFFN() noexcept {
     weights_ = {};
+    identity_ = 0;
     active_ = false;
 }
 iree_status_t WeightReadbackBackend::Dispatch(
@@ -114,7 +134,11 @@ iree_status_t WeightReadbackBackend::Dispatch(
     auto &backend = *static_cast<WeightReadbackBackend *>(self);
     ReadbackPlan plan;
     if (backend.active_) {
-        IREE_RETURN_IF_ERROR(ValidateWeightReadbacks(backend.weights_, *state, writable, &plan));
+        const auto validation = ValidateWeightReadbacks(backend.weights_, *state, writable, &plan);
+        if (!iree_status_is_ok(validation)) {
+            backend.residency_->Clear();
+            return validation;
+        }
     }
     if (!backend.simulator_) {
         backend.simulator_ = coralnpu_simulator_mpact_create();
@@ -122,13 +146,31 @@ iree_status_t WeightReadbackBackend::Dispatch(
             return iree_make_status(IREE_STATUS_UNAVAILABLE, "cannot create owned MPACT simulator");
         }
     }
-    // Upstream's read-only flag controls both readback and its sampled cache.
-    // Forget before AND after dispatch to implement readback-only optimization:
-    // every binding is freshly uploaded, with no retained DDR/cache identity.
-    iree_hal_simulator_inline_forget(backend.simulator_);
-    const auto status = iree_hal_simulator_issue_dispatch_inline(
-        backend.simulator_, image, state, writable, ordinal, local_memory, hooks);
-    iree_hal_simulator_inline_forget(backend.simulator_);
+    iree_status_t status;
+    if (backend.options_.weight_residency_budget_bytes) {
+#ifdef CORAL_MEMORY_TRACE
+        memory::BeginDispatch(backend.simulator_, state, writable, ordinal);
+#endif
+        try {
+            status = IssueResidentDispatch(backend.simulator_, image, state, writable, ordinal,
+                local_memory, hooks, *backend.residency_, backend.identity_, backend.layout_,
+                backend.weights_);
+        } catch (const std::exception &error) {
+            status = iree_make_status(IREE_STATUS_RESOURCE_EXHAUSTED, "%s", error.what());
+        } catch (...) {
+            status = iree_make_status(IREE_STATUS_INTERNAL, "unknown residency failure");
+        }
+        if (!iree_status_is_ok(status)) backend.residency_->Clear();
+#ifdef CORAL_MEMORY_TRACE
+        memory::EndDispatch(status);
+#endif
+    } else {
+        // Readback-only gate: never retain upstream's sampled hash cache.
+        iree_hal_simulator_inline_forget(backend.simulator_);
+        status = iree_hal_simulator_issue_dispatch_inline(
+            backend.simulator_, image, state, writable, ordinal, local_memory, hooks);
+        iree_hal_simulator_inline_forget(backend.simulator_);
+    }
     if (iree_status_is_ok(status)) {
         backend.stats_.ffn_weight_readbacks_skipped += plan.bindings;
         backend.stats_.ffn_weight_readback_bytes_saved += plan.bytes;

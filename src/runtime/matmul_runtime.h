@@ -57,9 +57,12 @@ struct RuntimeStats {
     std::uint64_t ffn_padded_rows = 0, ffn_cropped_rows = 0;
     double ffn_boundary_ms = 0.0;
     // Completed immutable FFN weight bindings whose simulator readback was
-    // omitted. They are still uploaded on every dispatch (zero residency).
+    // omitted. A separate residency policy may also avoid their uploads.
     std::uint64_t ffn_weight_readbacks_skipped = 0;
     std::uint64_t ffn_weight_readback_bytes_saved = 0;
+    std::uint64_t ffn_weight_uploads_avoided = 0, ffn_weight_upload_bytes_saved = 0;
+    std::uint64_t weight_resident_bytes = 0, weight_resident_peak_bytes = 0;
+    std::uint64_t weight_residency_evictions = 0, weight_residency_invalidations = 0;
     double module_load_ms = 0.0;
     double invoke_ms = 0.0;
 };
@@ -71,10 +74,16 @@ struct FFNWeightState;
 struct ModuleState;
 } // namespace detail
 
+enum class WeightResidencyPolicy { PinFirst, LRU };
+
 struct DeviceOptions {
     // Opt-in. Applies only to owning PreparedFFNWeights in validated FFN calls.
-    // The owned simulator drops its read-only cache at every dispatch boundary.
+    // Zero budget retains the independently validated readback-only path.
     bool skip_ffn_weight_readback = false;
+    // Aligned device DDR bytes. Requires skip_ffn_weight_readback. Admission is
+    // atomic for one FFN's three weights; undersized budgets safely stream.
+    std::size_t weight_residency_budget_bytes = 0;
+    WeightResidencyPolicy weight_residency_policy = WeightResidencyPolicy::PinFirst;
 };
 
 // Shared ownership keeps devices alive while a module or weight uses them.

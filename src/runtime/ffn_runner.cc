@@ -21,6 +21,12 @@ JSON Stats(const RuntimeStats &s) {
             {"failed_dispatches", s.failed_dispatches}, {"observer_errors", s.observer_errors},
             {"ffn_weight_readbacks_skipped", s.ffn_weight_readbacks_skipped},
             {"ffn_weight_readback_bytes_saved", s.ffn_weight_readback_bytes_saved},
+            {"ffn_weight_uploads_avoided", s.ffn_weight_uploads_avoided},
+            {"ffn_weight_upload_bytes_saved", s.ffn_weight_upload_bytes_saved},
+            {"weight_resident_bytes", s.weight_resident_bytes},
+            {"weight_resident_peak_bytes", s.weight_resident_peak_bytes},
+            {"weight_residency_evictions", s.weight_residency_evictions},
+            {"weight_residency_invalidations", s.weight_residency_invalidations},
             {"binding_allocations", s.binding_allocations}, {"upload_bytes", s.upload_bytes},
             {"download_bytes", s.download_bytes}, {"module_load_ms", s.module_load_ms},
             {"ffn_padded_rows", s.ffn_padded_rows}, {"ffn_cropped_rows", s.ffn_cropped_rows},
@@ -33,7 +39,8 @@ int Run(int argc, char **argv) {
         std::cout << "coral-ffn-runner --artifact DIRECTORY --inputs JSON [--inputs JSON ...]\n"
                      "                 --output NEW_JSON [--repeat 3] [--recreate 1]\n"
                      "                 [--weight-layout native|transposed] [--capacity-m B]\n"
-                     "                 [--ffn-weight-readback keep|skip] (zero residency)\n"
+                     "                 [--ffn-weight-readback keep|skip]\n"
+                     "                 [--weight-residency-bytes N] [--weight-residency-policy pin-first|lru]\n"
                      "Inputs: positional M3 F32 tensor JSON (X, gate, up, down).\n"
                      "All cases must share an exact profile. Each gets independent weights.\n"
                      "Output is published only after every Coral execution check succeeds.\n"
@@ -63,6 +70,9 @@ int Run(int argc, char **argv) {
         auto start = Clock::now();
         DeviceOptions device_options;
         device_options.skip_ffn_weight_readback = options.skip_weight_readback;
+        device_options.weight_residency_budget_bytes = options.weight_budget;
+        device_options.weight_residency_policy = options.residency_policy == "lru" ?
+            WeightResidencyPolicy::LRU : WeightResidencyPolicy::PinFirst;
         DeviceContext device(device_options);
         const double device_ms = Milliseconds(start);
         start = Clock::now();
@@ -120,7 +130,8 @@ int Run(int argc, char **argv) {
                 {"abi", coral::contracts::FFNAbi(spec)}, {"capacity_m", spec.shape.m},
                 {"shape", {shape.m, shape.d, shape.f}}, {"repeat", options.repeat},
                 {"weight_readback", options.skip_weight_readback ? "skip" : "keep"},
-                {"weight_residency_budget_bytes", 0},
+                {"weight_residency_budget_bytes", options.weight_budget},
+                {"weight_residency_policy", options.residency_policy},
                 {"recreate", options.recreate}, {"input_read_ms", input_ms},
                 {"cases", std::move(cases)}, {"cycles", std::move(cycles)}};
     WriteNewJSON(options.output, report);

@@ -39,6 +39,8 @@ struct Arguments {
     std::string observation = "nodes";
     std::string ffn = "auto";
     std::string ffn_weight_readback = "keep";
+    std::size_t weight_budget = 0;
+    std::string residency_policy = "pin-first";
     fs::path jit_config;
 };
 
@@ -49,7 +51,9 @@ void Usage() {
         << "  --artifacts DIRECTORY   Required only in Coral mode (AOT profiles.tsv + VMFBs).\n"
         << "  --observation nodes|backend   Backend mode omits evaluation callbacks.\n"
         << "  --ffn auto|off   Use optional ffn.tsv regions or retain member execution.\n"
-        << "  --ffn-weight-readback keep|skip   Skip only immutable FFN weight readback; zero residency.\n"
+        << "  --ffn-weight-readback keep|skip   Skip only immutable FFN weight readback.\n"
+        << "  --weight-residency-bytes N   DDR budget, default 0; requires readback skip.\n"
+        << "  --weight-residency-policy pin-first|lru   Default pin-first.\n"
         << "  --jit-config FILE   Opt in to FFN compilation on persistent cache misses.\n"
         << "A replay file supplies both prompt and decode input tokens. AOT mode invokes no compiler.\n";
 }
@@ -83,6 +87,13 @@ Arguments Parse(int argc, char **argv) {
             args.ffn = value;
         } else if (key == "--ffn-weight-readback") {
             args.ffn_weight_readback = value;
+        } else if (key == "--weight-residency-bytes") {
+            const auto result = std::from_chars(value.data(), value.data() + value.size(), args.weight_budget);
+            if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
+                args.weight_budget > (1ull << 30))
+                throw std::invalid_argument("weight budget must be 0..1073741824 bytes");
+        } else if (key == "--weight-residency-policy") {
+            args.residency_policy = value;
         } else if (key == "--jit-config") {
             args.jit_config = value;
         } else if (key == "--tokens") {
@@ -109,6 +120,10 @@ Arguments Parse(int argc, char **argv) {
         (args.mode != "coral" || args.observation != "backend" || args.ffn != "auto")) {
         throw std::invalid_argument("skip FFN weight readback requires Coral backend observation and FFN auto");
     }
+    if (args.weight_budget && args.ffn_weight_readback != "skip")
+        throw std::invalid_argument("weight residency requires --ffn-weight-readback skip");
+    if (args.residency_policy != "pin-first" && args.residency_policy != "lru")
+        throw std::invalid_argument("weight residency policy must be pin-first or lru");
     if (args.ffn != "auto" && args.ffn != "off") {
         throw std::invalid_argument("--ffn must be auto or off");
     }
@@ -243,6 +258,12 @@ void WriteStats(std::ostream &out, const adapter::Stats &after, const adapter::S
         << a.ffn_weight_readbacks_skipped - b.ffn_weight_readbacks_skipped
         << ",\"ffn_weight_readback_bytes_saved\":"
         << a.ffn_weight_readback_bytes_saved - b.ffn_weight_readback_bytes_saved
+        << ",\"ffn_weight_uploads_avoided\":" << a.ffn_weight_uploads_avoided - b.ffn_weight_uploads_avoided
+        << ",\"ffn_weight_upload_bytes_saved\":" << a.ffn_weight_upload_bytes_saved - b.ffn_weight_upload_bytes_saved
+        << ",\"weight_residency_evictions\":" << a.weight_residency_evictions - b.weight_residency_evictions
+        << ",\"weight_residency_invalidations\":" << a.weight_residency_invalidations - b.weight_residency_invalidations
+        << ",\"weight_resident_bytes\":" << a.weight_resident_bytes
+        << ",\"weight_resident_peak_bytes\":" << a.weight_resident_peak_bytes
         << ",\"logical_upload_bytes\":" << a.upload_bytes - b.upload_bytes
         << ",\"logical_download_bytes\":" << a.download_bytes - b.download_bytes
         << ",\"module_load_ms\":" << a.module_load_ms - b.module_load_ms
@@ -561,6 +582,9 @@ void Run(const Arguments &args) {
         // all cached weight snapshots. No LoRA or weight mutation is permitted.
         options.immutable_model_weights = true;
         options.device_options.skip_ffn_weight_readback = args.ffn_weight_readback == "skip";
+        options.device_options.weight_residency_budget_bytes = args.weight_budget;
+        options.device_options.weight_residency_policy = args.residency_policy == "lru" ?
+            coral::runtime::WeightResidencyPolicy::LRU : coral::runtime::WeightResidencyPolicy::PinFirst;
         options.trace = Trace::OnCoral;
         options.trace_user_data = &trace;
         options.plan_trace = Trace::OnPlan;
@@ -681,7 +705,8 @@ void Run(const Arguments &args) {
             << JsonString(args.mode) << ",\"observation\":" << JsonString(args.observation)
             << ",\"ffn\":" << JsonString(args.ffn)
             << ",\"ffn_weight_readback\":" << JsonString(args.ffn_weight_readback)
-            << ",\"weight_residency_budget_bytes\":0"
+            << ",\"weight_residency_budget_bytes\":" << args.weight_budget
+            << ",\"weight_residency_policy\":" << JsonString(args.residency_policy)
             << ",\"coral_registered\":" << (coral ? "true" : "false")
             << ",\"registered_devices\":[\"CPU\"" << (coral ? ",\"CORAL\"" : "") << ']'
             << ",\"prefill_tokens\":" << tokens.prefill << ",\"decode_steps\":" << tokens.decode
