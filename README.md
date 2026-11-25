@@ -668,6 +668,14 @@ weight invalidation. These policies have profile-dependent costs; exact/native
 remains the default. The [combined acceptance](docs/m5-optimization-test-report.md)
 includes CPU/StableHLO/Coral checks and compiler-free deployment.
 
+### M6 memory baseline
+
+The [step 1 case studies](docs/m6-memory-report.md) separate host copies, HAL
+allocations and actual simulator API transfers, with per-dispatch diagrams and
+reproduction commands. The [memory contracts](docs/m6-memory-contracts.md)
+define ownership and invalidation requirements. Diagnostics are opt-in; memory
+pooling and immutable residency are not enabled by this step.
+
 ### Performance measurements
 
 After correctness passes, measure repeated CPU/Coral runs on the same inputs:

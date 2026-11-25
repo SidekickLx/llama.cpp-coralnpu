@@ -92,7 +92,8 @@ bool CompatiblePointwise(const ggml_tensor *op,
 void Register(const Options &options);
 // Between synchronous graph calls, before modifying/replacing immutable model
 // weights. Every backend lazily rebuilds its device and all runtime caches on
-// the next call, including the simulator's read-only binding cache.
+// the next call. The process-global simulator cache is not explicitly cleared;
+// see docs/m6-memory-contracts.md for the lower-layer invalidation gap.
 // Callers still own weight storage lifetimes; never mutate during execution.
 void InvalidateModelWeights();
 Stats GetStats();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "matmul_runtime.h"
 #include "ffn_runtime.h"
+#include "memory_trace.h"
 #include "artifacts/ffn_artifact.h"
 
 #include <array>
@@ -216,9 +217,10 @@ struct DeviceState {
     }
 
     static iree_status_t BeginDispatch(void *self, void *,
-                                       const iree_hal_coralnpu_dispatch_info_t *,
+                                       const iree_hal_coralnpu_dispatch_info_t *info,
                                        iree_hal_coralnpu_run_hooks_t *hooks) {
         auto &state = *static_cast<DeviceState *>(self);
+        memory::Label(info->export_name.data, info->export_name.size);
         auto *collector = new (std::nothrow) iree_hal_coralnpu_stats_collector_t;
         if (!collector) {
             ++state.counters.observer_errors;
@@ -248,6 +250,7 @@ struct DeviceState {
     }
 
     void Initialize() {
+        memory::Device(this);
         // Set up the shared runtime infrastructure. LoadedModule will load a
         // VMFB and create its VM context later; no matmul runs in this method.
         // Check() throws on failure, and the owning Handle members release any
@@ -381,6 +384,7 @@ struct DeviceState {
               "allocate and upload F32 tensor");
         ++counters.binding_allocations;
         counters.upload_bytes += binding.element_count * sizeof(float);
+        memory::Event("host_to_hal", binding.element_count * sizeof(float));
         return result;
     }
 };
@@ -408,6 +412,7 @@ struct ModuleState {
     contracts::PointwiseSpec pointwise;
     contracts::FFNCompileSpec ffn;
     std::string program_sha256;
+    std::string entry_name;
     std::vector<BufferView> arguments;
     std::size_t output_rows = 0, output_cols = 0;
     void Initialize(const std::string &path, const std::string &entry,
@@ -508,6 +513,7 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
                                     std::vector<std::uint8_t> verified_bytecode) {
     auto &owner = *device;
     owner.RequireHealthy();
+    entry_name = entry;
     const auto start = Clock::now();
     // Legacy matmul/pointwise callers supply a file. FFN callers supply the
     // exact owned snapshot returned by the artifact validator, never a path.
@@ -596,12 +602,16 @@ void detail::ModuleState::UpdateActivation(TensorBinding binding) {
                   IREE_HAL_TRANSFER_BUFFER_FLAG_DEFAULT, iree_infinite_timeout()),
               "update activation buffer");
         owner.counters.upload_bytes += binding.element_count * sizeof(float);
+        memory::Event("host_to_hal", binding.element_count * sizeof(float));
     }
 }
 
 std::vector<float> detail::ModuleState::Invoke() {
     auto &owner = *device;
+    memory::Call trace(entry_name.c_str(), output_rows, output_cols,
+                       inputs.get(), owner.heap_allocator.get(), &owner);
     std::vector<float> result(ElementCount(output_rows, output_cols));
+    memory::Event("result_vector_allocate_zero", result.size() * sizeof(float));
     const auto before = owner.counters;
     const auto start = Clock::now();
     const auto status =
@@ -631,6 +641,7 @@ std::vector<float> detail::ModuleState::Invoke() {
         iree_hal_buffer_view_byte_length(output) != result.size() * sizeof(float)) {
         throw std::runtime_error("output violates the F32 [M,N] tensor ABI");
     }
+    trace.Output(output);
     // Both HAL devices use the shared host-visible heap in M1. This copy
     // measures HAL -> caller traffic, not the simulator's internal staging.
     Check(iree_hal_device_transfer_d2h(
@@ -639,6 +650,8 @@ std::vector<float> detail::ModuleState::Invoke() {
               iree_infinite_timeout()),
           "read back output");
     owner.counters.download_bytes += result.size() * sizeof(float);
+    memory::Event("hal_to_host", result.size() * sizeof(float));
+    trace.Complete();
     ++owner.counters.calls_completed;
     return result;
 }
@@ -690,6 +703,7 @@ std::vector<float> PointwiseModule::Run(const std::vector<TensorBinding> &bindin
                           IREE_HAL_TRANSFER_BUFFER_FLAG_DEFAULT, iree_infinite_timeout()),
                       "update pointwise input");
                 owner.counters.upload_bytes += binding.element_count * sizeof(float);
+                memory::Event("host_to_hal", binding.element_count * sizeof(float));
             }
             PushBuffer(clear.inputs, view.get());
         }
@@ -716,6 +730,8 @@ PreparedFFNWeights::PreparedFFNWeights(const DeviceContext &device,
             const auto &input = source[role];
             auto &output = transposed[role];
             output.resize(input.element_count);
+            memory::Event("weight_transpose_allocate_zero", output.size() * sizeof(float));
+            memory::Event("weight_transpose_copy", output.size() * sizeof(float));
             for (std::size_t row = 0; row < input.rows; ++row) {
                 for (std::size_t col = 0; col < input.cols; ++col) {
                     output[col * input.rows + row] = input.data[row * input.cols + col];
@@ -814,7 +830,9 @@ std::vector<float> FFNModule::RunRows(TensorBinding activation,
     // A fresh zeroed tail is required for every invocation, including decreasing
     // M on a reused graph. Pooling this staging storage is a separate M6 task.
     std::vector<float> padded(static_cast<std::size_t>(shape.m * shape.d), 0.0f);
+    memory::Event("padding_allocate_zero", padded.size() * sizeof(float));
     std::memcpy(padded.data(), activation.data, activation.element_count * sizeof(float));
+    memory::Event("padding_copy", activation.element_count * sizeof(float));
     const auto prepare_end = Clock::now();
     auto output = Run(TensorBinding::Dense(padded, shape.m, shape.d), weights);
     const auto crop_start = Clock::now();
