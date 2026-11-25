@@ -68,7 +68,7 @@ add_subdirectory(src/artifacts)
 
 add_library(coral_m1_runtime STATIC
     src/runtime/matmul_runtime.cc src/runtime/weight_readback_backend.cc
-    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc)
+    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc src/runtime/host_buffer_pool.cc)
 target_include_directories(coral_m1_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(coral_m1_runtime PRIVATE
     coral_ffn_artifact
@@ -77,6 +77,7 @@ target_link_libraries(coral_m1_runtime PRIVATE
     iree::base
     iree::hal
     iree::hal::drivers::local_sync::sync_driver
+    iree::hal::utils::caching_allocator
     iree::hal::local
     iree::modules::hal
     iree::vm
@@ -96,6 +97,7 @@ if(CORAL_MEMORY_TRACE)
         "${PROJECT_SOURCE_DIR}/repos/llama.cpp/vendor")
     foreach(symbol IN ITEMS
         iree_hal_allocator_allocate_buffer iree_hal_buffer_recycle iree_hal_buffer_release
+        iree_hal_heap_buffer_create iree_hal_buffer_destroy
         iree_hal_simulator_issue_dispatch_inline
         iree_hal_coralnpu_simulator_load_elf_with_layout iree_hal_coralnpu_simulator_zero_mem
         coralnpu_simulator_write_mem coralnpu_simulator_read_mem coralnpu_simulator_destroy)
@@ -123,6 +125,10 @@ endif()
 # Configuration never exports, compiles or executes a test artifact.
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(coral-buffer-pool-test tests/runtime/buffer_pool_test.cc)
+    target_link_libraries(coral-buffer-pool-test PRIVATE coral_m1_runtime coral_ffn_io)
+    target_compile_options(coral-buffer-pool-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_buffer_pool_lifetimes COMMAND coral-buffer-pool-test)
     add_executable(coral-weight-residency-test tests/runtime/weight_residency_test.cc)
     target_link_libraries(coral-weight-residency-test PRIVATE coral_m1_runtime
         coralnpu_runtime::sim::simulation)

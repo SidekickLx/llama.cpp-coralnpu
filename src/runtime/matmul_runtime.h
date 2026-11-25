@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "contracts/pointwise_contract.h"
+#include "runtime/host_buffer_pool.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,6 +64,7 @@ struct RuntimeStats {
     std::uint64_t ffn_weight_uploads_avoided = 0, ffn_weight_upload_bytes_saved = 0;
     std::uint64_t weight_resident_bytes = 0, weight_resident_peak_bytes = 0;
     std::uint64_t weight_residency_evictions = 0, weight_residency_invalidations = 0;
+    HostPoolStats host_pool;
     double module_load_ms = 0.0;
     double invoke_ms = 0.0;
 };
@@ -84,6 +86,10 @@ struct DeviceOptions {
     // atomic for one FFN's three weights; undersized budgets safely stream.
     std::size_t weight_residency_budget_bytes = 0;
     WeightResidencyPolicy weight_residency_policy = WeightResidencyPolicy::PinFirst;
+    // Independent opt-ins: bounded idle host vectors and upstream HAL cache.
+    // HAL uses a 1 MiB trimming target / 64 free buffers, not a hard byte cap.
+    std::size_t host_buffer_pool_bytes = 0;
+    bool hal_buffer_cache = false;
 };
 
 // Shared ownership keeps devices alive while a module or weight uses them.
@@ -145,6 +151,7 @@ class LoadedModule {
     // Returns an owned output only after invocation, shape/type checks,
     // real Coral dispatch evidence and readback have all succeeded.
     std::vector<float> Run(TensorBinding activation, const PreparedWeight &weights);
+    TensorResult RunLeased(TensorBinding activation, const PreparedWeight &weights);
 
   private:
     std::unique_ptr<detail::ModuleState> state_;
@@ -163,6 +170,7 @@ class PointwiseModule {
     PointwiseModule(const PointwiseModule &) = delete;
     PointwiseModule &operator=(const PointwiseModule &) = delete;
     std::vector<float> Run(const std::vector<TensorBinding> &inputs);
+    TensorResult RunLeased(const std::vector<TensorBinding> &inputs);
   private:
     std::unique_ptr<detail::ModuleState> state_;
 };

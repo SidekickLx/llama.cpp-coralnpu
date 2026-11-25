@@ -2,7 +2,8 @@
 
 Status: step 1 baseline, the opt-in [weight readback gate](m6-weight-readback.md),
 and [budgeted weight residency](m6-weight-residency.md).
-Pooling, general placement and writable-intermediate residency remain future work.
+[Staging/output pools](m6-buffer-pools.md) are also accepted as independent opt-ins.
+General placement and writable-intermediate residency remain future work.
 
 ## Ownership and synchronization
 
@@ -16,9 +17,10 @@ An execution failure poisons its context; no partial output or implicit CPU repl
 | Prepared weights | Owning HAL snapshots; retain DeviceState | Native or transposed ABI; share across compatible M profiles on the same device | Destroy snapshots on generation changes; never modify them in place |
 | Caller activation | Caller; borrowed until synchronous Run returns | Values can change every invocation, including at the same address | No value caching permitted by the runtime contract |
 | Module activation HAL buffer | Module; allocated on first call | Same shape/capacity, overwritten each call | Released with module; cannot share across device owners |
-| Padding vector | RunRows invocation | Zero-initialized B x D; copies only logical M rows | Destroyed on return; shrinking M must not expose old tail data |
-| VM temporaries and output | IREE allocator / VM references | Reuse/alias decisions belong to the compiled program and HAL | Released when last reference dies; a physical slot may have several semantic roles |
-| Caller result vector | Invocation, then caller | Fresh owning B x D storage; resize crops logical rows without another copy | Caller controls lifetime; cannot pool behind a live owning return value |
+| Padding lease | Host pool; exclusive until RunRowsLeased completes | Full B x D logical range initialized on every checkout; copies only M rows | Returned after synchronous execution; shrinking M cannot expose an old tail |
+| VM temporaries and output | IREE allocator / VM references | Optional upstream caching allocator reuses compatible exact-sized free buffers | Last VM/HAL reference returns storage; idle backing may remain cached; trim at owner destruction |
+| TensorResult | Exclusive host-vector lease with shared ownership of its host pool | No reissue while a result is live; only logical size is exposed | Return at lease destruction; outlives module/reset/device; late returns to a closed pool are freed |
+| Legacy caller result vector | Ownership detached from TensorResult without another copy | Capacity may be B x D; resize crops logical rows | Caller controls lifetime; detached storage is never silently reclaimed by the pool |
 | GGML destination | Scheduler / graph allocation | Runtime result copied here after successful execution | Scheduler controls reuse, views and external consumers |
 | Default simulator read-only cache | Process-global simulator backend | Host pointer + length + sampled content hash, **not** model generation | Not explicitly cleared by DeviceContext::Reset; see gap below |
 | Opt-in FFN readback/residency backend | DeviceState owns MPACT and the residency planner; modules and snapshots retain that owner | Only owning FFN snapshots receive immutable sharing; dispatch aliases are checked; identities are owner-local monotonically assigned generations | Zero budget forgets the upstream cache each dispatch; positive budget retires owned entries on snapshot release, eviction or failure; Reset creates a new owner |
@@ -80,6 +82,29 @@ Each successful dispatch publishes hit counters; execution failure clears valid
 residency and poisons the context. A later eviction never moves an existing live
 allocation or introduces an uncounted device copy.
 
+## Pool ownership and limits
+
+The host pool is one bounded free-list of standard vectors per DeviceState.
+It chooses a free vector with sufficient capacity, initializes the full logical
+range and issues an exclusive TensorResult. The byte limit covers idle vector
+capacity; at most 64 free vectors are retained. Live leases are outside that
+idle limit and are separately counted. Reset creates another pool. Context
+poisoning/destruction closes the old pool and discards idle storage; existing
+successful results remain valid and release their data normally when destroyed.
+
+The legacy Run/RunRows APIs detach their vector ownership without copying.
+Their output storage therefore cannot return to the pool. GGML and the FFN
+runner use RunLeased/RunRowsLeased, with publication only after validated
+synchronous execution.
+
+HAL pooling uses the pinned IREE caching allocator with a 1 MiB capacity
+**trimming target** and 64 free-buffer slots. This is not a hard byte budget
+or a total process-memory cap: live allocations and a retained large buffer
+can exceed that target. Underlying allocator compatibility and exact byte size
+govern reuse. Explicit host activation/weight uploads bypass this cache;
+immutable/exported buffers are also excluded by upstream. Buffers remain
+unavailable while HAL references are live. No upstream source is changed.
+
 ## Accounting boundaries
 
 1. **Host work:** semantic bytes copied by weight transpose, padding, result publication;
@@ -110,7 +135,12 @@ and never writes host pointers, tensor values, model paths or credentials. Simul
 addresses are architectural addresses, not host addresses. A trace I/O or mapping error terminates
 the diagnostic run instead of presenting incomplete accounting as valid.
 
-Allocation IDs cover successful HAL allocation requests and are retired on deallocation.
+Allocation IDs cover outer logical HAL allocation requests and retire when
+their final active reference returns storage. Nested cache-to-heap calls do not
+count a second logical request. Separate backing IDs record actual heap-buffer
+creation/destruction, including retained idle blocks; the analyzer checks both
+lifetimes and reports physical allocation count/payload high-water. These
+payload bytes exclude allocator metadata and are not simulator DDR usage.
 Input and output spans are recorded per invocation. Bindings carry allocation ID, byte offset,
 length and access mode, which permits alias-aware reconstruction. Final-output attribution applies
 only to its last dispatch; other anonymous slots remain internal/workspace.

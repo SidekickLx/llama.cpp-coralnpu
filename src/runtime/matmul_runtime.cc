@@ -2,6 +2,7 @@
 #include "matmul_runtime.h"
 #include "ffn_runtime.h"
 #include "memory_trace.h"
+#include "iree/hal/utils/caching_allocator.h"
 #include "weight_readback_backend.h"
 #include "artifacts/ffn_artifact.h"
 
@@ -200,13 +201,20 @@ struct DeviceState {
     DeviceOptions options;
     // Destroy HAL handles before their borrowed backend/self and simulator.
     std::unique_ptr<WeightReadbackBackend> readback_backend;
-    explicit DeviceState(DeviceOptions value) : options(value) {}
+    std::shared_ptr<HostBufferPool> host_buffers;
+    explicit DeviceState(DeviceOptions value) : options(value),
+        host_buffers(std::make_shared<HostBufferPool>(value.host_buffer_pool_bytes)) {}
+    ~DeviceState() {
+        host_buffers->Close();
+        if (cached_allocator.get()) iree_status_ignore(iree_hal_allocator_trim(cached_allocator.get()));
+    }
     bool poisoned = false;
     // Declaration order matters: modules and device handles are released
     // before the group. The group owns the final device references/topology.
     Instance instance;
     ProactorPool pool;
     Allocator heap_allocator;
+    Allocator cached_allocator;
     Loader rejecting_host_loader;
     Frontier frontier;
     DeviceGroup group;
@@ -216,6 +224,7 @@ struct DeviceState {
 
     void Poison() noexcept {
         poisoned = true;
+        host_buffers->Close();
         // VM errors and post-dispatch ABI/output failures must retire residency
         // too, not only failures returned by the simulator dispatch callback.
         if (readback_backend) readback_backend->Invalidate();
@@ -295,6 +304,23 @@ struct DeviceState {
                                              heap_allocator.put()),
               "create host-visible allocator");
 
+        if (options.hal_buffer_cache) {
+            iree_hal_allocator_memory_heap_t heap{};
+            iree_host_size_t count = 0;
+            Check(iree_hal_allocator_query_memory_heaps(heap_allocator.get(), 1, &heap, &count),
+                  "query host-visible heap");
+            iree_hal_caching_allocator_pool_params_t params;
+            iree_hal_caching_allocator_pool_params_initialize(heap, &params);
+            params.max_allocation_capacity = 1u << 20;
+            params.max_free_allocation_count = 64;
+            Check(iree_hal_caching_allocator_create_with_pools(
+                1, &params, heap_allocator.get(), allocator, cached_allocator.put()),
+                "create bounded-count HAL buffer cache");
+        }
+        auto *execution_allocator = cached_allocator.get() ? cached_allocator.get() : heap_allocator.get();
+        // Explicit host inputs/weights still use heap_allocator in Upload.
+        // Only VM-owned allocation requests pass through the optional cache.
+
         // Pass the shared pool through the common device creation parameters.
         // Synchronous application calls still use this device infrastructure.
         auto create_params = iree_hal_device_create_params_default();
@@ -325,7 +351,7 @@ struct DeviceState {
         *rejecting_host_loader.put() = rejecting;
         auto *loader = rejecting_host_loader.get();
         Check(iree_hal_sync_device_create(IREE_SV("local-sync"), &host_params, &create_params, 1,
-                                          &loader, heap_allocator.get(), allocator,
+                                          &loader, execution_allocator, allocator,
                                           host_device.put()),
               "create host device with rejecting executable loader");
 
@@ -348,7 +374,7 @@ struct DeviceState {
             backend = readback_backend->Make();
         }
         Check(iree_hal_coralnpu_device_create(IREE_SV("coralnpu"), &coral_params, &create_params,
-                                              &backend, heap_allocator.get(), allocator,
+                                              &backend, execution_allocator, allocator,
                                               coral_device.put()),
               "create Coral MPACT device");
 
@@ -452,7 +478,7 @@ struct ModuleState {
                     const char *abi_key, const std::string &abi, std::size_t arity,
                     std::vector<std::uint8_t> verified_bytecode = {});
     void UpdateActivation(TensorBinding binding);
-    std::vector<float> Invoke();
+    TensorResult Invoke();
     // The bytecode module borrows these bytes. Context/module handles must
     // be destroyed before the vector; vector storage is never changed.
     std::vector<std::uint8_t> bytecode;
@@ -512,7 +538,11 @@ void DeviceContext::Reset() {
     replacement->Initialize();
     state_ = std::move(replacement);
 }
-RuntimeStats DeviceContext::stats() const { return state_->counters; }
+RuntimeStats DeviceContext::stats() const {
+    auto result = state_->counters;
+    result.host_pool = state_->host_buffers->stats();
+    return result;
+}
 
 PreparedWeight::PreparedWeight(const DeviceContext &device, TensorBinding weights)
     : PreparedWeight(device, weights, false) {}
@@ -600,6 +630,9 @@ LoadedModule::LoadedModule(LoadedModule &&) noexcept = default;
 LoadedModule &LoadedModule::operator=(LoadedModule &&) noexcept = default;
 
 std::vector<float> LoadedModule::Run(TensorBinding activation, const PreparedWeight &weights) {
+    return RunLeased(activation, weights).TakeVector();
+}
+TensorResult LoadedModule::RunLeased(TensorBinding activation, const PreparedWeight &weights) {
     if (!state_ || !weights.state_) {
         throw std::invalid_argument("cannot use a moved-from module or weight");
     }
@@ -644,12 +677,12 @@ void detail::ModuleState::UpdateActivation(TensorBinding binding) {
     }
 }
 
-std::vector<float> detail::ModuleState::Invoke() {
+TensorResult detail::ModuleState::Invoke() {
     auto &owner = *device;
     memory::Call trace(entry_name.c_str(), output_rows, output_cols,
                        inputs.get(), owner.heap_allocator.get(), &owner);
-    std::vector<float> result(ElementCount(output_rows, output_cols));
-    memory::Event("result_vector_allocate_zero", result.size() * sizeof(float));
+    auto result = owner.host_buffers->Acquire(ElementCount(output_rows, output_cols),
+        "result_vector_allocate_zero", "result_vector_reuse_zero");
     const auto before = owner.counters;
     const auto start = Clock::now();
     const auto status =
@@ -711,6 +744,9 @@ PointwiseModule::PointwiseModule(PointwiseModule &&) noexcept = default;
 PointwiseModule &PointwiseModule::operator=(PointwiseModule &&) noexcept = default;
 
 std::vector<float> PointwiseModule::Run(const std::vector<TensorBinding> &bindings) {
+    return RunLeased(bindings).TakeVector();
+}
+TensorResult PointwiseModule::RunLeased(const std::vector<TensorBinding> &bindings) {
     if (!state_) {
         throw std::invalid_argument("cannot use a moved-from pointwise module");
     }
@@ -865,6 +901,9 @@ class FFNReadbackScope {
 } // namespace
 
 std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWeights &weights) {
+    return RunLeased(activation, weights).TakeVector();
+}
+TensorResult FFNModule::RunLeased(TensorBinding activation, const PreparedFFNWeights &weights) {
     if (!state_ || !weights.state_) {
         throw std::invalid_argument("cannot use a moved-from FFN module or weights");
     }
@@ -911,24 +950,30 @@ std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWei
 
 std::vector<float> FFNModule::RunRows(TensorBinding activation,
                                     const PreparedFFNWeights &weights) {
+    return RunRowsLeased(activation, weights).TakeVector();
+}
+TensorResult FFNModule::RunRowsLeased(TensorBinding activation,
+                                    const PreparedFFNWeights &weights) {
     if (!state_ || !weights.state_)
         throw std::invalid_argument("cannot use a moved-from FFN module or weights");
     const auto &shape = state_->ffn.shape;
     if (!activation.rows || activation.rows > static_cast<std::size_t>(shape.m))
         throw std::invalid_argument("logical FFN rows exceed compiled capacity");
     activation.Validate(activation.rows, shape.d);
-    if (activation.rows == static_cast<std::size_t>(shape.m)) return Run(activation, weights);
+    if (activation.rows == static_cast<std::size_t>(shape.m)) return RunLeased(activation, weights);
     const auto prepare_start = Clock::now();
-    // A fresh zeroed tail is required for every invocation, including decreasing
-    // M on a reused graph. Pooling this staging storage is a separate M6 task.
-    std::vector<float> padded(static_cast<std::size_t>(shape.m * shape.d), 0.0f);
-    memory::Event("padding_allocate_zero", padded.size() * sizeof(float));
+    state_->device->RequireHealthy();
+    auto padded = state_->device->host_buffers->Acquire(
+        static_cast<std::size_t>(shape.m * shape.d), "padding_allocate_zero", "padding_reuse_zero");
     std::memcpy(padded.data(), activation.data, activation.element_count * sizeof(float));
     memory::Event("padding_copy", activation.element_count * sizeof(float));
     const auto prepare_end = Clock::now();
-    auto output = Run(TensorBinding::Dense(padded, shape.m, shape.d), weights);
+    const TensorBinding binding{padded.data(), padded.size(), static_cast<std::size_t>(shape.m),
+                                static_cast<std::size_t>(shape.d),
+                                static_cast<std::size_t>(shape.d) * sizeof(float)};
+    auto output = RunLeased(binding, weights);
     const auto crop_start = Clock::now();
-    output.resize(activation.element_count);
+    output.Crop(activation.element_count);
     auto &stats = state_->device->counters;
     stats.ffn_padded_rows += shape.m - activation.rows;
     stats.ffn_cropped_rows += shape.m - activation.rows;

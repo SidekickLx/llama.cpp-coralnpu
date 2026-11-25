@@ -118,6 +118,14 @@ void Accumulate(const RuntimeStats &before, const RuntimeStats &after) {
     sum.ffn_padded_rows += after.ffn_padded_rows - before.ffn_padded_rows;
     sum.ffn_cropped_rows += after.ffn_cropped_rows - before.ffn_cropped_rows;
     sum.ffn_boundary_ms += after.ffn_boundary_ms - before.ffn_boundary_ms;
+    sum.host_pool.requests += after.host_pool.requests - before.host_pool.requests;
+    sum.host_pool.allocations += after.host_pool.allocations - before.host_pool.allocations;
+    sum.host_pool.reuses += after.host_pool.reuses - before.host_pool.reuses;
+    sum.host_pool.detached += after.host_pool.detached - before.host_pool.detached;
+    sum.host_pool.idle_bytes = after.host_pool.idle_bytes;
+    sum.host_pool.leased_bytes = after.host_pool.leased_bytes;
+    sum.host_pool.idle_peak_bytes = std::max(sum.host_pool.idle_peak_bytes, after.host_pool.idle_peak_bytes);
+    sum.host_pool.leased_peak_bytes = std::max(sum.host_pool.leased_peak_bytes, after.host_pool.leased_peak_bytes);
     sum.module_load_ms += after.module_load_ms - before.module_load_ms;
     sum.invoke_ms += after.invoke_ms - before.invoke_ms;
 }
@@ -283,7 +291,7 @@ struct BackendContext {
             ++registration.stats.ffn_weight_preparations;
         }
         const auto before = device.stats();
-        const auto output = module->second->RunRows(bindings[0], *prepared);
+        const auto output = module->second->RunRowsLeased(bindings[0], *prepared);
         // Execution occurs at the first member; the contiguous region has no
         // observable intermediates. Publish Y only after the whole call passes.
         std::memcpy(destination->data, output.data(), output.size() * sizeof(float));
@@ -324,7 +332,7 @@ struct BackendContext {
             module = pointwise_modules.emplace(key, std::move(loaded)).first;
         }
         const auto before = device.stats();
-        const auto output = module->second->Run(bindings);
+        const auto output = module->second->RunLeased(bindings);
         std::memcpy(node->data, output.data(), output.size() * sizeof(float));
         runtime::memory::Event("ggml_publish_copy", output.size() * sizeof(float));
         ++registration.stats.pointwise_calls;
@@ -395,7 +403,7 @@ struct BackendContext {
         }
 
         const auto before = device.stats();
-        auto output = module->second->Run(input_binding, *prepared);
+        auto output = module->second->RunLeased(input_binding, *prepared);
         // Publish only this node's fully validated result. A later graph error
         // fails the whole graph; no CPU replay or success status is fabricated.
         std::memcpy(node->data, output.data(), output.size() * sizeof(float));

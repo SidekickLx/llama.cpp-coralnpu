@@ -342,7 +342,7 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 2. 在现有 F32 FFN 路径实现不可变权重免回读，再加入按设备 DDR 字节预算控制的跨 token 驻留。两项分别验收，详见下文。
 
-3. 为自有 staging 和输出缓冲区建立 pool，明确 owner、generation、capacity、同步与释放。
+3. 为自有 staging 和输出缓冲区建立 pool，明确 owner、generation、capacity、同步与释放。已完成独立验收，见 [staging/output pool 报告](m6-buffer-pools.md)：host 独占结果 lease 与 IREE caching allocator 均默认关闭；保留旧 vector API，区分逻辑请求和物理分配，验证持有旧结果、缩小 M、重建 owner 及长循环高水位。
 
 4. 比较逐 op、FFN artifact、FFN 加 prepared weights 三种方案，观察每层真实数据移动。
 
@@ -362,7 +362,7 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 | 一层固定、一槽轮换 | 51 | 0 |
 | 五层全部常驻 | 15 | 0 |
 
-每层 FFN 权重为 129 KiB。在相同的 258 KiB 两槽预算下，固定一层比 LRU 少上传 396,288 B。各策略 logits 与原版逐字节一致。关闭内存追踪、每种策略轮换计时 48 轮后，原版与固定一层的 decode 中位耗时均约 17.38 ms/token。原型验证了传输收益，免回读的正式 runtime 集成现已独立实现并验收，见 [实现与验收报告](m6-weight-readback.md)：默认关闭、零驻留预算，native/P1 两种布局均为上传 60 次、回读 0 次。[按预算驻留](m6-weight-residency.md)亦已独立实现并验收：258 KiB 下 LRU 上传 60 次，固定首层上传 51 次，全量 645 KiB 上传 15 次。零预算、不足一层、单层、受限、全量与非对齐预算均已覆盖；buffer pool、静态放置及可写中间值驻留仍未完成。
+每层 FFN 权重为 129 KiB。在相同的 258 KiB 两槽预算下，固定一层比 LRU 少上传 396,288 B。各策略 logits 与原版逐字节一致。关闭内存追踪、每种策略轮换计时 48 轮后，原版与固定一层的 decode 中位耗时均约 17.38 ms/token。原型验证了传输收益，免回读的正式 runtime 集成现已独立实现并验收，见 [实现与验收报告](m6-weight-readback.md)：默认关闭、零驻留预算，native/P1 两种布局均为上传 60 次、回读 0 次。[按预算驻留](m6-weight-residency.md)亦已独立实现并验收：258 KiB 下 LRU 上传 60 次，固定首层上传 51 次，全量 645 KiB 上传 15 次。零预算、不足一层、单层、受限、全量与非对齐预算均已覆盖；buffer pool 亦已独立验收；静态放置及可写中间值驻留仍未完成。
 
 **实施顺序**
 

@@ -2,8 +2,8 @@
 
 Status: the independent weight-residency gate is implemented and accepted.
 Readback skipping remains opt-in and the residency budget defaults to **zero**.
-This does not complete M6's buffer pools, placement policy or writable
-intermediate residency.
+The subsequent buffer-pool gate is accepted separately. Placement policy and
+writable intermediate residency remain future M6 work.
 
 In the fixed stories260K F32 replay, full weight residency reduces FFN weight
 uploads from **60 to 15** (75% fewer bytes), with zero weight readbacks.
@@ -284,6 +284,6 @@ The normal build requires `CORAL_MEMORY_TRACE=OFF` and the diagnostic build
 bucket and fixture directories are outputs of the M3/M4/M5 acceptance flows;
 substitute their new paths when regenerating them.
 
-The next M6 work is staging/output pooling with explicit ownership and
-synchronization. General placement and writable cross-dispatch intermediate
-residency still require separate implementation and acceptance.
+The subsequent [staging/output pool gate](m6-buffer-pools.md) is implemented
+and accepted separately. General placement and writable cross-dispatch
+intermediate residency still require separate implementation and acceptance.

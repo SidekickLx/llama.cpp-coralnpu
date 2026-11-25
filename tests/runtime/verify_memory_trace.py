@@ -23,8 +23,9 @@ def rejected(path, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--trace-name", default="decode-p1-prepared.memory.jsonl")
     args = parser.parse_args()
-    source = args.evidence / "decode-p1-prepared.memory.jsonl"
+    source = args.evidence / args.trace_name
     rows = [json.loads(line) for line in source.read_text().splitlines()]
     positive = analyze(source)
     work = Path(tempfile.mkdtemp(prefix="trace-negative-", dir=args.evidence))
@@ -44,7 +45,21 @@ def main():
     next(row for row in incomplete if row["event"] == "call_end")["completed"] = False
     rejected(work / "incomplete-call.jsonl", incomplete)
     require(positive["readonly_bindings"] == 0, "baseline unexpectedly enables immutable binding")
-    report = {"status": "passed", "positive": 1, "negative_cases": 5}
+    cases = 5
+    if positive["hal_backing_allocations"] is not None:
+        missing_free = copy.deepcopy(rows)
+        index = next(i for i, row in enumerate(missing_free) if row["event"] == "backing_free")
+        missing_free.pop(index)
+        rejected(work / "missing-backing-free.jsonl", missing_free)
+        duplicate = copy.deepcopy(rows)
+        index = next(i for i, row in enumerate(duplicate) if row["event"] == "backing_allocate")
+        duplicate.insert(index + 1, copy.deepcopy(duplicate[index]))
+        rejected(work / "duplicate-backing.jsonl", duplicate)
+        wrong_size = copy.deepcopy(rows)
+        next(row for row in wrong_size if row["event"] == "backing_free")["bytes"] += 1
+        rejected(work / "wrong-backing-size.jsonl", wrong_size)
+        cases += 3
+    report = {"status": "passed", "positive": 1, "negative_cases": cases}
     (work / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report | {"evidence": str(work)}))
 

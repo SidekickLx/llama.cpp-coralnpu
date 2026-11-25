@@ -25,6 +25,8 @@ def analyze(path):
     calls, dispatches, live = {}, {}, {}
     host, transfers = Counter(), Counter()
     allocations = peak = current = 0
+    backings = {}
+    backing_count = backing_current = backing_peak = backing_bytes = 0
     for row in rows:
         event = row["event"]
         if event == "call_begin":
@@ -38,6 +40,16 @@ def analyze(path):
             calls[row["call"]]["tensors"].append(row)
         elif event == "heap":
             calls[row["call"]]["heap"].append(row)
+        elif event == "backing_allocate":
+            require(row["backing"] not in backings, "duplicate backing allocation")
+            backings[row["backing"]] = row["bytes"]
+            backing_count += 1
+            backing_bytes += row["bytes"]
+            backing_current += row["bytes"]
+            backing_peak = max(backing_peak, backing_current)
+        elif event == "backing_free":
+            require(backings.pop(row["backing"], None) == row["bytes"], "invalid backing free")
+            backing_current -= row["bytes"]
         elif event == "allocate":
             require(row["allocation"] not in live, "duplicate allocation ID")
             live[row["allocation"]] = row["bytes"]
@@ -74,6 +86,10 @@ def analyze(path):
             "unreleased HAL allocations at process exit")
     require(rows[-1]["calls"] == len(calls) and rows[-1]["dispatches"] == len(dispatches),
             "count mismatch")
+
+    if "live_hal_backings" in rows[-1]:
+        require(not backings and backing_current == rows[-1]["live_hal_backings"] == 0,
+                "unreleased physical HAL allocations")
 
     summaries = []
     for call_id, call in calls.items():
@@ -125,6 +141,9 @@ def analyze(path):
             "calls": len(calls), "dispatches": len(dispatches), "host_bytes": dict(host),
             "simulator_bytes": dict(transfers), "hal_allocation_requests": allocations,
             "hal_requested_bytes_peak": peak,
+            "hal_backing_allocations": backing_count if "live_hal_backings" in rows[-1] else None,
+            "hal_backing_allocated_bytes": backing_bytes if "live_hal_backings" in rows[-1] else None,
+            "hal_backing_bytes_peak": backing_peak if "live_hal_backings" in rows[-1] else None,
             "hal_host_bytes_peak": max(r["host_peak"] for r in rows if r["event"] == "heap"),
             "hal_device_bytes_peak": max(r["device_peak"] for r in rows if r["event"] == "heap"),
             "live_hal_allocations_at_exit": len(live),

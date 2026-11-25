@@ -82,6 +82,15 @@ FFNRunnerOptions ParseFFNOptions(int argc, char **argv, bool coral) {
             Require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size() &&
                     result.weight_budget <= (1ull << 30), "invalid weight budget");
         }
+        else if (flag == "--host-buffer-pool-bytes" && coral) {
+            const auto parsed = std::from_chars(value.data(), value.data() + value.size(), result.host_pool_bytes);
+            Require(parsed.ec == std::errc{} && parsed.ptr == value.data() + value.size() &&
+                    result.host_pool_bytes <= (1ull << 30), "invalid host pool limit");
+        }
+        else if (flag == "--hal-buffer-cache" && coral) {
+            Require(value == "off" || value == "on", "HAL buffer cache must be off or on");
+            result.hal_cache = value == "on";
+        }
         else if (flag == "--weight-residency-policy" && coral) {
             Require(value == "pin-first" || value == "lru", "unknown weight residency policy");
             result.residency_policy = value;
@@ -176,10 +185,17 @@ std::vector<FFNInputs> ReadFFNCases(const std::vector<std::string> &paths) {
     return inputs;
 }
 JSON FFNOutput(const contracts::FFNCompileSpec &spec, const std::vector<float> &values) {
-    Require(values.size() == static_cast<std::size_t>(spec.shape.m * spec.shape.d),
+    return FFNOutput(spec, values.data(), values.size());
+}
+JSON FFNOutput(const contracts::FFNCompileSpec &spec, const float *values, std::size_t count) {
+    Require(count == static_cast<std::size_t>(spec.shape.m * spec.shape.d),
             "FFN output value count mismatch");
-    for (float value : values) Require(std::isfinite(value), "non-finite FFN output");
-    return {{"dtype", "f32"}, {"shape", {spec.shape.m, spec.shape.d}}, {"values", values}};
+    JSON result = JSON::array();
+    for (std::size_t i = 0; i < count; ++i) {
+        Require(std::isfinite(values[i]), "non-finite FFN output");
+        result.push_back(values[i]);
+    }
+    return {{"dtype", "f32"}, {"shape", {spec.shape.m, spec.shape.d}}, {"values", std::move(result)}};
 }
 void WriteNewJSON(const std::string &path, const JSON &value) {
     const auto text = value.dump(2) + "\n";

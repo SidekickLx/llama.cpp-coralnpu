@@ -39,7 +39,8 @@ struct Arguments {
     std::string observation = "nodes";
     std::string ffn = "auto";
     std::string ffn_weight_readback = "keep";
-    std::size_t weight_budget = 0;
+    std::size_t weight_budget = 0, host_pool_bytes = 0;
+    std::string hal_cache = "off";
     std::string residency_policy = "pin-first";
     fs::path jit_config;
 };
@@ -54,6 +55,8 @@ void Usage() {
         << "  --ffn-weight-readback keep|skip   Skip only immutable FFN weight readback.\n"
         << "  --weight-residency-bytes N   DDR budget, default 0; requires readback skip.\n"
         << "  --weight-residency-policy pin-first|lru   Default pin-first.\n"
+        << "  --host-buffer-pool-bytes N   Host idle-vector limit, default 0.\n"
+        << "  --hal-buffer-cache off|on   Upstream HAL cache, default off.\n"
         << "  --jit-config FILE   Opt in to FFN compilation on persistent cache misses.\n"
         << "A replay file supplies both prompt and decode input tokens. AOT mode invokes no compiler.\n";
 }
@@ -92,6 +95,13 @@ Arguments Parse(int argc, char **argv) {
             if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
                 args.weight_budget > (1ull << 30))
                 throw std::invalid_argument("weight budget must be 0..1073741824 bytes");
+        } else if (key == "--host-buffer-pool-bytes") {
+            const auto result = std::from_chars(value.data(), value.data() + value.size(), args.host_pool_bytes);
+            if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
+                args.host_pool_bytes > (1ull << 30))
+                throw std::invalid_argument("host pool limit must be 0..1073741824 bytes");
+        } else if (key == "--hal-buffer-cache") {
+            args.hal_cache = value;
         } else if (key == "--weight-residency-policy") {
             args.residency_policy = value;
         } else if (key == "--jit-config") {
@@ -120,6 +130,10 @@ Arguments Parse(int argc, char **argv) {
         (args.mode != "coral" || args.observation != "backend" || args.ffn != "auto")) {
         throw std::invalid_argument("skip FFN weight readback requires Coral backend observation and FFN auto");
     }
+    if (args.hal_cache != "off" && args.hal_cache != "on")
+        throw std::invalid_argument("HAL buffer cache must be off or on");
+    if ((args.host_pool_bytes || args.hal_cache == "on") && args.mode != "coral")
+        throw std::invalid_argument("buffer pools require Coral mode");
     if (args.weight_budget && args.ffn_weight_readback != "skip")
         throw std::invalid_argument("weight residency requires --ffn-weight-readback skip");
     if (args.residency_policy != "pin-first" && args.residency_policy != "lru")
@@ -264,6 +278,14 @@ void WriteStats(std::ostream &out, const adapter::Stats &after, const adapter::S
         << ",\"weight_residency_invalidations\":" << a.weight_residency_invalidations - b.weight_residency_invalidations
         << ",\"weight_resident_bytes\":" << a.weight_resident_bytes
         << ",\"weight_resident_peak_bytes\":" << a.weight_resident_peak_bytes
+        << ",\"host_pool_requests\":" << a.host_pool.requests - b.host_pool.requests
+        << ",\"host_pool_allocations\":" << a.host_pool.allocations - b.host_pool.allocations
+        << ",\"host_pool_reuses\":" << a.host_pool.reuses - b.host_pool.reuses
+        << ",\"host_pool_detached\":" << a.host_pool.detached - b.host_pool.detached
+        << ",\"host_pool_leased_bytes\":" << a.host_pool.leased_bytes
+        << ",\"host_pool_leased_peak_bytes\":" << a.host_pool.leased_peak_bytes
+        << ",\"host_pool_idle_bytes\":" << a.host_pool.idle_bytes
+        << ",\"host_pool_idle_peak_bytes\":" << a.host_pool.idle_peak_bytes
         << ",\"logical_upload_bytes\":" << a.upload_bytes - b.upload_bytes
         << ",\"logical_download_bytes\":" << a.download_bytes - b.download_bytes
         << ",\"module_load_ms\":" << a.module_load_ms - b.module_load_ms
@@ -583,6 +605,8 @@ void Run(const Arguments &args) {
         options.immutable_model_weights = true;
         options.device_options.skip_ffn_weight_readback = args.ffn_weight_readback == "skip";
         options.device_options.weight_residency_budget_bytes = args.weight_budget;
+        options.device_options.host_buffer_pool_bytes = args.host_pool_bytes;
+        options.device_options.hal_buffer_cache = args.hal_cache == "on";
         options.device_options.weight_residency_policy = args.residency_policy == "lru" ?
             coral::runtime::WeightResidencyPolicy::LRU : coral::runtime::WeightResidencyPolicy::PinFirst;
         options.trace = Trace::OnCoral;
@@ -707,6 +731,8 @@ void Run(const Arguments &args) {
             << ",\"ffn_weight_readback\":" << JsonString(args.ffn_weight_readback)
             << ",\"weight_residency_budget_bytes\":" << args.weight_budget
             << ",\"weight_residency_policy\":" << JsonString(args.residency_policy)
+            << ",\"host_buffer_pool_bytes\":" << args.host_pool_bytes
+            << ",\"hal_buffer_cache\":" << JsonString(args.hal_cache)
             << ",\"coral_registered\":" << (coral ? "true" : "false")
             << ",\"registered_devices\":[\"CPU\"" << (coral ? ",\"CORAL\"" : "") << ']'
             << ",\"prefill_tokens\":" << tokens.prefill << ",\"decode_steps\":" << tokens.decode

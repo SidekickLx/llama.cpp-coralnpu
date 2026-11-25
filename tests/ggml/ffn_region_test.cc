@@ -243,7 +243,7 @@ void Corrupt(ggml_backend_t coral, ggml_backend_t cpu) {
 } // namespace
 int main(int argc, char **argv) {
     try {
-        Require(argc == 3 || argc == 4, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG|--skip-weight-readback|--resident-weights]");
+        Require(argc == 3 || argc == 4, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG|--skip-weight-readback|--resident-weights|--buffer-pools]");
         const std::string mode = argv[1];
         if (mode == "jit-spec") {
             Require(argc == 4, "jit-spec requires a configuration");
@@ -268,10 +268,16 @@ int main(int argc, char **argv) {
         options.artifact_directory = argv[2];
         if (argc == 4) {
             if (std::string(argv[3]) == "--skip-weight-readback" ||
-                std::string(argv[3]) == "--resident-weights") {
+                std::string(argv[3]) == "--resident-weights" ||
+                std::string(argv[3]) == "--buffer-pools") {
                 options.device_options.skip_ffn_weight_readback = true;
-                if (std::string(argv[3]) == "--resident-weights")
+                if (std::string(argv[3]) == "--resident-weights" ||
+                    std::string(argv[3]) == "--buffer-pools")
                     options.device_options.weight_residency_budget_bytes = 132096;
+                if (std::string(argv[3]) == "--buffer-pools") {
+                    options.device_options.host_buffer_pool_bytes = 8192;
+                    options.device_options.hal_buffer_cache = true;
+                }
             } else {
                 options.jit_configuration = argv[3];
             }

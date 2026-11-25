@@ -6,6 +6,7 @@
 #include <vector>
 #include "nlohmann/json.hpp"
 #include "iree/hal/api.h"
+#include "iree/hal/buffer_heap_impl.h"
 #include "iree/modules/hal/types.h"
 #include "iree/vm/api.h"
 #include "crt/coralnpu_dma.h"
@@ -29,7 +30,8 @@ struct Binding {
 struct Recorder {
     FILE *file = nullptr;
     std::uint64_t sequence = 0, call = 0, calls = 0, dispatch = 0, dispatches = 0;
-    std::uint64_t allocation_id = 0, device = 0;
+    std::uint64_t allocation_id = 0, backing_id = 0, device = 0;
+    std::map<const void *, std::pair<std::uint64_t, std::size_t>> backings;
     std::map<const void *, Allocation> allocations;
     std::map<const void *, std::uint64_t> simulators;
     std::vector<Binding> bindings;
@@ -52,7 +54,7 @@ struct Recorder {
     ~Recorder() {
         if (file) {
             Write({{"event", "end"}, {"calls", calls}, {"dispatches", dispatches},
-                   {"live_hal_allocations", allocations.size()}});
+                   {"live_hal_allocations", allocations.size()}, {"live_hal_backings", backings.size()}});
             if (std::fclose(file)) std::abort();
         }
     }
@@ -159,6 +161,23 @@ void Call::Output(iree_hal_buffer_view_t *view) noexcept { Tensor("output", view
 
 // Every wrapped operation is forwarded once. Diagnostics do not invalidate
 // caches or change their admission/eviction decisions.
+void BackingAllocate(iree_hal_buffer_t *buffer) noexcept {
+    auto &trace = Trace();
+    if (!trace.file) return;
+    const auto id = ++trace.backing_id;
+    const auto bytes = iree_hal_buffer_allocation_size(buffer);
+    trace.backings[buffer] = {id, bytes};
+    trace.Write({{"event", "backing_allocate"}, {"backing", id}, {"bytes", bytes}});
+}
+void BackingFree(iree_hal_buffer_t *buffer) noexcept {
+    auto &trace = Trace();
+    if (!trace.file) return;
+    const auto found = trace.backings.find(buffer);
+    if (found == trace.backings.end()) return;
+    trace.Write({{"event", "backing_free"}, {"backing", found->second.first},
+                 {"bytes", found->second.second}});
+    trace.backings.erase(found);
+}
 void Allocate(iree_hal_buffer_t *buffer, std::size_t requested) noexcept {
     auto &trace = Trace();
     if (!trace.file) return;
@@ -281,11 +300,32 @@ void __real_iree_hal_coralnpu_simulator_zero_mem(coralnpu_simulator_t *, uint32_
 void __real_coralnpu_simulator_write_mem(coralnpu_simulator_t *, uint32_t, const void *, size_t);
 void __real_coralnpu_simulator_read_mem(coralnpu_simulator_t *, uint32_t, void *, size_t);
 
+iree_status_t __real_iree_hal_heap_buffer_create(
+    iree_hal_heap_allocator_statistics_t *, const iree_hal_buffer_params_t *, iree_device_size_t,
+    iree_allocator_t, iree_allocator_t, iree_hal_buffer_t **);
+void __real_iree_hal_buffer_destroy(iree_hal_buffer_t *);
+iree_status_t __wrap_iree_hal_heap_buffer_create(
+    iree_hal_heap_allocator_statistics_t *statistics, const iree_hal_buffer_params_t *params,
+    iree_device_size_t size, iree_allocator_t data, iree_allocator_t host, iree_hal_buffer_t **output) {
+    const auto status = __real_iree_hal_heap_buffer_create(statistics, params, size, data, host, output);
+    if (iree_status_is_ok(status)) coral::runtime::memory::BackingAllocate(*output);
+    return status;
+}
+void __wrap_iree_hal_buffer_destroy(iree_hal_buffer_t *buffer) {
+    coral::runtime::memory::Deallocate(buffer);
+    coral::runtime::memory::BackingFree(buffer);
+    __real_iree_hal_buffer_destroy(buffer);
+}
 iree_status_t __wrap_iree_hal_allocator_allocate_buffer(
     iree_hal_allocator_t *allocator, iree_hal_buffer_params_t params,
     iree_device_size_t size, iree_hal_buffer_t **output) {
+    // Cache misses recursively call the backing allocator. Count only the
+    // outer logical request; heap-buffer creation counts physical allocations.
+    static std::size_t depth = 0;
+    ++depth;
     const auto status = __real_iree_hal_allocator_allocate_buffer(allocator, params, size, output);
-    if (iree_status_is_ok(status)) coral::runtime::memory::Allocate(*output, size);
+    --depth;
+    if (!depth && iree_status_is_ok(status)) coral::runtime::memory::Allocate(*output, size);
     return status;
 }
 void __wrap_iree_hal_buffer_release(iree_hal_buffer_t *buffer) {
@@ -296,12 +336,14 @@ void __wrap_iree_hal_buffer_release(iree_hal_buffer_t *buffer) {
         const auto *resource = reinterpret_cast<const iree_hal_resource_t *>(buffer);
         if (iree_atomic_ref_count_load(&resource->ref_count) == 1) {
             coral::runtime::memory::Deallocate(buffer);
+            if (!buffer->pooling_allocator) coral::runtime::memory::BackingFree(buffer);
         }
     }
     __real_iree_hal_buffer_release(buffer);
 }
 void __wrap_iree_hal_buffer_recycle(iree_hal_buffer_t *buffer) {
     coral::runtime::memory::Deallocate(buffer);
+    if (buffer && !buffer->pooling_allocator) coral::runtime::memory::BackingFree(buffer);
     __real_iree_hal_buffer_recycle(buffer);
 }
 iree_status_t __wrap_iree_hal_simulator_issue_dispatch_inline(

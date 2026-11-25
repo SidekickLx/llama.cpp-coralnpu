@@ -2,6 +2,7 @@
 #include "runtime/ffn_runtime.h"
 #include "support/ffn_io.h"
 #include <chrono>
+#include <algorithm>
 #include <iostream>
 
 namespace {
@@ -27,6 +28,14 @@ JSON Stats(const RuntimeStats &s) {
             {"weight_resident_peak_bytes", s.weight_resident_peak_bytes},
             {"weight_residency_evictions", s.weight_residency_evictions},
             {"weight_residency_invalidations", s.weight_residency_invalidations},
+            {"host_pool_requests", s.host_pool.requests},
+            {"host_pool_allocations", s.host_pool.allocations},
+            {"host_pool_reuses", s.host_pool.reuses},
+            {"host_pool_detached", s.host_pool.detached},
+            {"host_pool_leased_bytes", s.host_pool.leased_bytes},
+            {"host_pool_leased_peak_bytes", s.host_pool.leased_peak_bytes},
+            {"host_pool_idle_bytes", s.host_pool.idle_bytes},
+            {"host_pool_idle_peak_bytes", s.host_pool.idle_peak_bytes},
             {"binding_allocations", s.binding_allocations}, {"upload_bytes", s.upload_bytes},
             {"download_bytes", s.download_bytes}, {"module_load_ms", s.module_load_ms},
             {"ffn_padded_rows", s.ffn_padded_rows}, {"ffn_cropped_rows", s.ffn_cropped_rows},
@@ -41,6 +50,7 @@ int Run(int argc, char **argv) {
                      "                 [--weight-layout native|transposed] [--capacity-m B]\n"
                      "                 [--ffn-weight-readback keep|skip]\n"
                      "                 [--weight-residency-bytes N] [--weight-residency-policy pin-first|lru]\n"
+                     "                 [--host-buffer-pool-bytes N] [--hal-buffer-cache off|on]\n"
                      "Inputs: positional M3 F32 tensor JSON (X, gate, up, down).\n"
                      "All cases must share an exact profile. Each gets independent weights.\n"
                      "Output is published only after every Coral execution check succeeds.\n"
@@ -73,6 +83,8 @@ int Run(int argc, char **argv) {
         device_options.weight_residency_budget_bytes = options.weight_budget;
         device_options.weight_residency_policy = options.residency_policy == "lru" ?
             WeightResidencyPolicy::LRU : WeightResidencyPolicy::PinFirst;
+        device_options.host_buffer_pool_bytes = options.host_pool_bytes;
+        device_options.hal_buffer_cache = options.hal_cache;
         DeviceContext device(device_options);
         const double device_ms = Milliseconds(start);
         start = Clock::now();
@@ -93,17 +105,18 @@ int Run(int argc, char **argv) {
             for (std::size_t repeat = 0; repeat < options.repeat; ++repeat) {
                 const auto before = device.stats();
                 start = Clock::now();
-                auto output = module.RunRows(binding, weights);
+                auto output = module.RunRowsLeased(binding, weights);
                 const double call_ms = Milliseconds(start);
                 const auto after = device.stats();
                 // Finite checking is a runner policy for diagnostic fixtures;
                 // the reusable runtime's tensor ABI remains general F32.
-                auto tensor = FFNOutput(inputs[i].spec, output);
+                auto tensor = FFNOutput(inputs[i].spec, output.data(), output.size());
                 if (cycle == 0 && repeat == 0) {
-                    baselines[i] = std::move(output);
+                    baselines[i].assign(output.data(), output.data() + output.size());
                     cases[i]["outputs"] = JSON::array({std::move(tensor)});
                 } else {
-                    Require(output == baselines[i], "repeated execution changed the output");
+                    Require(std::equal(baselines[i].begin(), baselines[i].end(), output.data()),
+                            "repeated execution changed the output");
                 }
                 cases[i]["calls"].push_back({
                     {"cycle", cycle}, {"repeat", repeat},
@@ -132,6 +145,7 @@ int Run(int argc, char **argv) {
                 {"weight_readback", options.skip_weight_readback ? "skip" : "keep"},
                 {"weight_residency_budget_bytes", options.weight_budget},
                 {"weight_residency_policy", options.residency_policy},
+                {"host_buffer_pool_bytes", options.host_pool_bytes}, {"hal_buffer_cache", options.hal_cache},
                 {"recreate", options.recreate}, {"input_read_ms", input_ms},
                 {"cases", std::move(cases)}, {"cycles", std::move(cycles)}};
     WriteNewJSON(options.output, report);
