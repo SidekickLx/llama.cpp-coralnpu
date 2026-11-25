@@ -340,7 +340,7 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 1. 将权重转换和布局准备移到模型或 region 准备阶段，使用稳定权重身份与长期存活的 IREE buffer。
 
-2. 对不可变输入采用当前 HAL 支持的 immutable binding 用法，验证重复调用是否命中 MPACT 的只读驻留机制。
+2. 在现有 F32 FFN 路径实现不可变权重免回读，再加入按设备 DDR 字节预算控制的跨 token 驻留。两项分别验收，详见下文。
 
 3. 为自有 staging 和输出缓冲区建立 pool，明确 owner、generation、capacity、同步与释放。
 
@@ -350,9 +350,29 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 6. 对受限 FFN 试验跨 dispatch 的可写中间缓冲复用；需要时修改 HAL/execution backend，增加地址稳定性、dirty 状态、生命周期和失效规则。
 
-immutable 权重不得原地修改。模型卸载、buffer 地址复用、权重 generation 变化或设备重建时，同步使底层驻留缓存失效；上层 generation 不会自动传递给现有 HAL。没有合适的局部失效接口时，显式清理或重建受影响的执行上下文。
+### 不可变 FFN 权重免回读与跨 token 驻留
 
-现有 MPACT 路径具有只读 binding cache，但可写 binding 仍可能逐 dispatch staging 和回读。IREE tensor 对象存活不等于数据已经留在模拟设备；一个 FFN VMFB 也可能包含多个 dispatch。必须在这些实际边界上计数。[simulator_inline.c](https://github.com/google-coral/coralnpu-compiler/blob/main/runtime/sim/simulator_inline.c)
+**已有证据。** M6 第一步量出了主机权重准备、HAL 拷贝与 MPACT 模拟内存读写。后续独立原型在 stories260K、P1 exact 上回放 5 个 prefill token 和 3 步 decode，共 20 次 FFN 调用。下表按 gate、up、down 各自的一次模拟器内存读写计数。本地实验汇总位于 `build/m6-residency-eval-PW8Xu3/runs-s63w640u/summary.json`。基线报告见 M6 计量分支的 `codex/m6-memory-accounting:docs/m6-memory-report.md`。
+
+| 原型策略 | FFN 权重上传次数 | FFN 权重回读次数 |
+| --- | ---: | ---: |
+| 原版 | 60 | 60 |
+| 仅免回读 | 60 | 0 |
+| 两槽 LRU | 60 | 0 |
+| 一层固定、一槽轮换 | 51 | 0 |
+| 五层全部常驻 | 15 | 0 |
+
+每层 FFN 权重为 129 KiB。在相同的 258 KiB 两槽预算下，固定一层比 LRU 少上传 396,288 B。各策略 logits 与原版逐字节一致。关闭内存追踪、每种策略轮换计时 48 轮后，原版与固定一层的 decode 中位耗时均约 17.38 ms/token。原型验证了传输收益，正式 runtime 集成仍待完成。
+
+**实施顺序**
+
+1. 先验证 gate、up、down 对应的设备绑定只读，且同一存储范围没有可写别名，再跳过这三块权重的回读。逐调用变化的 activation 和可写 workspace 保留各自的同步规则。零驻留预算也能独立启用免回读。
+2. 为每个设备设置可为零的权重驻留预算，默认零。先为当前 dispatch 的 activation、workspace 和临时传输留足空间，再按权重实际布局和字节数决定保留哪些矩阵。容量充足时可保留全部合格权重，容量受限时复用流式槽。用 258 KiB 作为本例的受限测试预算；部署时按目标平台实际可用的 DDR 设置。
+3. 用设备 owner、权重身份、布局和 generation 判定复用。替换权重、卸载模型、复用地址或重建设备时，显式使对应的模拟设备条目失效。现有 MPACT 实例可跨 HAL context 存活，大 buffer 的采样哈希也可能漏掉稀疏修改；验收需覆盖同地址换权重及设备重建后的首次上传。生命周期契约见同一分支的 `docs/m6-memory-contracts.md`。
+
+**正式实现验收。** 在同一固定 token 回放上复核上表，分别记录 MPACT 权重上传与回读的次数和字节数、驻留字节峰值、prefill/decode 耗时。验证预算为零、预算不足一层和全量可容纳三种边界，确保驻留峰值在预算内，输出与同布局原版逐字节一致并通过 CPU 参考误差检查。是否为某个部署默认开启驻留，按该平台的内存余量和端到端实测决定。
+
+### M6 整体验收与交付
 
 **核心验收**：热运行不重复做相同权重准备；不可变权重上传可复用；buffer pool 不读到旧数据；内存高水位稳定；所有优化保持既定数值契约。
 
@@ -439,7 +459,7 @@ Y[m,n]     = sx[m] * sum_g (sw[n,g] * float(partial[g]))
 
 - 如果设备端 unpack 占据过多 RVV 指令或因局部内存不足导致重复解包，保留可证明正确的实现，并通过 tiles/group size、prefetch/buffer lifetime 做结构优化；不承诺模拟器运行时加速。
 
-- 如 IREE 当前 runtime 每次将 packed 权重回传或重传，需要直接测量并修复 binding/驻留或如实说明。IREE buffer 对象长寿命不自动保证设备驻留。
+- 沿用 M6 的设备驻留预算和传输计数，将 packed 权重、group scales 及对齐填充按实际设备字节计入预算。分别报告冷启动上传、热 decode 重传与回读，发现多余传输时定位到具体 binding 并修复，或记录剩余差距。
 
 - Q2 对 F32 GGUF 生成自己的 packed format；直接读取 GGUF Q4_0/Q4_K 的编码和 group schema 是独立后续工作。
 
@@ -648,7 +668,7 @@ CI 分为轻量 IR/cache 测试、小规模 MPACT 回归和较重的完整构建
 | M3 FFN 与 StableHLO | 32–56 小时（原估算，待集成后复核） | 合法 region、标准 typed IR、verifier、CPU reference evaluator |
 | M4 region AOT 与 ABI | 24–40 小时 | 可独立重载的 FFN artifact |
 | M5 JIT 与 IR passes | 32–56 小时 | 缓存、specialization、两项 pass |
-| M6 权重 内存与调度 | 40–72 小时 | v0.2 的内存和调度基础 |
+| M6 权重 内存与调度 | 40–72 小时 | FFN 权重免回读、按预算跨 token 驻留、buffer pool 和调度报告 |
 | M6Q Q1 W8A8 | 20–36 小时 | 原生 INT8 路径和正确的 INT32/scale 数值参考 |
 | M6Q Q2a 格式与 reference | 16–28 小时 | packed W4 字节格式、group scales 和 host golden |
 | M6Q Q2b 设备端 unpack | 40–80 小时 | 真实 NPU packed INT4→INT8 dot 路径 |
@@ -722,6 +742,8 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 - [x] 两项 IR pass 有前后 IR、数值和结构证据。
 
 - [ ] 权重准备、staging、dispatch 和内存复用有分层统计。
+
+- [ ] 正式 runtime 在零驻留预算下消除不可变 FFN 权重回读，在受限预算下复现上传节省，并通过预算边界、换权重、设备重建和 logits 对照测试。
 
 - [ ] Q1 W8A8 的 INT32/group scale reference 和真实 Coral 整数路径验证通过。
 
