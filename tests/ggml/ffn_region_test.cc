@@ -243,7 +243,7 @@ void Corrupt(ggml_backend_t coral, ggml_backend_t cpu) {
 } // namespace
 int main(int argc, char **argv) {
     try {
-        Require(argc == 3 || argc == 4, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG]");
+        Require(argc == 3 || argc == 4, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG|--skip-weight-readback]");
         const std::string mode = argv[1];
         if (mode == "jit-spec") {
             Require(argc == 4, "jit-spec requires a configuration");
@@ -266,7 +266,13 @@ int main(int argc, char **argv) {
         Observation events;
         adapter::Options options;
         options.artifact_directory = argv[2];
-        if (argc == 4) options.jit_configuration = argv[3];
+        if (argc == 4) {
+            if (std::string(argv[3]) == "--skip-weight-readback") {
+                options.device_options.skip_ffn_weight_readback = true;
+            } else {
+                options.jit_configuration = argv[3];
+            }
+        }
         options.evaluation_callbacks = mode == "callbacks";
         options.enable_ffn = mode != "disabled";
         options.immutable_model_weights = mode == "immutable" || mode == "weight-generation";
@@ -303,6 +309,10 @@ int main(int argc, char **argv) {
             }
         }
         const auto stats = adapter::GetStats();
+        if (options.device_options.skip_ffn_weight_readback) {
+            Require(stats.runtime.ffn_weight_readbacks_skipped == 3 * stats.ffn_calls,
+                    "FFN weight readback guard was not applied");
+        }
         Require(stats.runtime.host_executable_load_attempts == 0 &&
                 stats.runtime.failed_dispatches == 0 && stats.runtime.observer_errors == 0,
                 "runtime observer/host failure");

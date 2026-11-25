@@ -2,6 +2,7 @@
 #include "matmul_runtime.h"
 #include "ffn_runtime.h"
 #include "memory_trace.h"
+#include "weight_readback_backend.h"
 #include "artifacts/ffn_artifact.h"
 
 #include <array>
@@ -196,6 +197,10 @@ namespace detail {
 
 struct DeviceState {
     RuntimeStats counters;
+    DeviceOptions options;
+    // Destroy HAL handles before their borrowed backend/self and simulator.
+    std::unique_ptr<WeightReadbackBackend> readback_backend;
+    explicit DeviceState(DeviceOptions value) : options(value) {}
     bool poisoned = false;
     // Declaration order matters: modules and device handles are released
     // before the group. The group owns the final device references/topology.
@@ -329,8 +334,12 @@ struct DeviceState {
 
         // Select MPACT directly rather than choosing a backend from the
         // environment. MPACT executes the compiled Coral RISC-V instructions.
-        const auto backend = iree_hal_coralnpu_simulator_backend_make(
+        auto backend = iree_hal_coralnpu_simulator_backend_make(
             coralnpu_simulator_mpact_create, IREE_SV("mpact"));
+        if (options.skip_ffn_weight_readback) {
+            readback_backend = std::make_unique<WeightReadbackBackend>(counters);
+            backend = readback_backend->Make();
+        }
         Check(iree_hal_coralnpu_device_create(IREE_SV("coralnpu"), &coral_params, &create_params,
                                               &backend, heap_allocator.get(), allocator,
                                               coral_device.put()),
@@ -369,13 +378,19 @@ struct DeviceState {
               "create multi-device HAL module");
     }
 
-    BufferView Upload(TensorBinding binding) {
+    BufferView Upload(TensorBinding binding, bool immutable_ffn_weight = false) {
         BufferView result;
         const iree_hal_dim_t dims[] = {static_cast<iree_hal_dim_t>(binding.rows),
                                        static_cast<iree_hal_dim_t>(binding.cols)};
         iree_hal_buffer_params_t params{};
         params.type = IREE_HAL_MEMORY_TYPE_HOST_LOCAL | IREE_HAL_MEMORY_TYPE_DEVICE_VISIBLE;
         params.usage = IREE_HAL_BUFFER_USAGE_DEFAULT;
+        if (immutable_ffn_weight && options.skip_ffn_weight_readback) {
+            // This is an owning snapshot, populated once before publication.
+            // Do not apply this promise to activations, scratch or GGML storage.
+            params.usage |= IREE_HAL_BUFFER_USAGE_SHARING_IMMUTABLE |
+                            IREE_HAL_BUFFER_USAGE_SHARING_REPLICATE;
+        }
         Check(iree_hal_buffer_view_allocate_buffer_copy(
                   host_device.get(), heap_allocator.get(), 2, dims, IREE_HAL_ELEMENT_TYPE_FLOAT_32,
                   IREE_HAL_ENCODING_TYPE_DENSE_ROW_MAJOR, params,
@@ -403,7 +418,8 @@ struct FFNWeightState {
     PreparedWeight down;
     FFNWeightState(const DeviceContext &device, TensorBinding gate_binding,
                    TensorBinding up_binding, TensorBinding down_binding)
-        : gate(device, gate_binding), up(device, up_binding), down(device, down_binding) {}
+        : gate(device, gate_binding, true), up(device, up_binding, true),
+          down(device, down_binding, true) {}
 };
 
 struct ModuleState {
@@ -467,25 +483,28 @@ void TensorBinding::Validate(std::size_t expected_rows, std::size_t expected_col
     }
 }
 
-DeviceContext::DeviceContext() : state_(std::make_shared<detail::DeviceState>()) {
+DeviceContext::DeviceContext(DeviceOptions options)
+    : state_(std::make_shared<detail::DeviceState>(options)) {
     state_->Initialize();
 }
 DeviceContext::~DeviceContext() = default;
 void DeviceContext::Reset() {
-    auto replacement = std::make_shared<detail::DeviceState>();
+    auto replacement = std::make_shared<detail::DeviceState>(state_->options);
     replacement->Initialize();
     state_ = std::move(replacement);
 }
 RuntimeStats DeviceContext::stats() const { return state_->counters; }
 
 PreparedWeight::PreparedWeight(const DeviceContext &device, TensorBinding weights)
+    : PreparedWeight(device, weights, false) {}
+PreparedWeight::PreparedWeight(const DeviceContext &device, TensorBinding weights, bool ffn_weight)
     : state_(std::make_unique<detail::WeightState>()) {
     weights.Validate(weights.rows, weights.cols);
     state_->device = device.state_;
     state_->device->RequireHealthy();
     state_->rows = weights.rows;
     state_->cols = weights.cols;
-    state_->view = state_->device->Upload(weights);
+    state_->view = state_->device->Upload(weights, ffn_weight);
 }
 PreparedWeight::~PreparedWeight() = default;
 PreparedWeight::PreparedWeight(PreparedWeight &&) noexcept = default;
@@ -775,6 +794,56 @@ std::string FFNModule::program_sha256() const {
 FFNModule::FFNModule(FFNModule &&) noexcept = default;
 FFNModule &FFNModule::operator=(FFNModule &&) noexcept = default;
 
+namespace {
+// Borrow the owning snapshots' host-visible ranges for the synchronous invoke.
+// Mapping does not copy their contents. The backend uses these ranges to reject
+// writable aliases in the actual lowered dispatch bindings, and may exempt only
+// these weights from readback. End the scope before releasing any mapping.
+class FFNReadbackScope {
+  public:
+    FFNReadbackScope(detail::WeightReadbackBackend *backend,
+                     const std::array<iree_hal_buffer_view_t *, 3> &views)
+        : backend_(backend) {
+        if (!backend_) return;
+        try {
+            std::array<detail::WeightSpan, 3> spans{};
+            for (std::size_t i = 0; i < views.size(); ++i) {
+                auto *buffer = iree_hal_buffer_view_buffer(views[i]);
+                const auto usage = iree_hal_buffer_allowed_usage(buffer);
+                if (!iree_all_bits_set(usage, IREE_HAL_BUFFER_USAGE_SHARING_IMMUTABLE |
+                                             IREE_HAL_BUFFER_USAGE_SHARING_REPLICATE)) {
+                    throw std::runtime_error("FFN weight snapshot lacks immutable sharing");
+                }
+                Check(iree_hal_buffer_map_range(buffer, IREE_HAL_MAPPING_MODE_SCOPED,
+                    IREE_HAL_MEMORY_ACCESS_READ, 0, iree_hal_buffer_view_byte_length(views[i]),
+                    &mappings_[i]), "map immutable FFN weight");
+                ++mapped_;
+                spans[i] = {mappings_[i].contents.data, mappings_[i].contents.data_length};
+            }
+            backend_->BeginFFN(spans);
+            entered_ = true;
+        } catch (...) {
+            Unmap();
+            throw;
+        }
+    }
+    ~FFNReadbackScope() {
+        if (entered_) backend_->EndFFN();
+        Unmap();
+    }
+    FFNReadbackScope(const FFNReadbackScope &) = delete;
+    FFNReadbackScope &operator=(const FFNReadbackScope &) = delete;
+  private:
+    void Unmap() noexcept {
+        while (mapped_) iree_status_ignore(iree_hal_buffer_unmap_range(&mappings_[--mapped_]));
+    }
+    detail::WeightReadbackBackend *backend_;
+    std::array<iree_hal_buffer_mapping_t, 3> mappings_{};
+    std::size_t mapped_ = 0;
+    bool entered_ = false;
+};
+} // namespace
+
 std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWeights &weights) {
     if (!state_ || !weights.state_) {
         throw std::invalid_argument("cannot use a moved-from FFN module or weights");
@@ -807,6 +876,8 @@ std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWei
         PushBuffer(clear.inputs, gate.view.get());
         PushBuffer(clear.inputs, up.view.get());
         PushBuffer(clear.inputs, down.view.get());
+        FFNReadbackScope readback(owner.readback_backend.get(),
+                                 {gate.view.get(), up.view.get(), down.view.get()});
         return state_->Invoke();
     } catch (...) {
         // An attempted dispatch may have changed device state. Do not retry

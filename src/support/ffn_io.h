@@ -21,6 +21,7 @@ struct FFNRunnerOptions {
     std::size_t capacity_m = 0; // Zero keeps the exact input profile.
     std::size_t repeat = 3;
     std::size_t recreate = 1;
+    bool skip_weight_readback = false;
     bool help = false;
 };
 FFNRunnerOptions ParseFFNOptions(int argc, char **argv, bool coral);

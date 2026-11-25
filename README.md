@@ -570,8 +570,8 @@ cmake -S . -B build/m1 \
 ctest --test-dir build/m1 --output-on-failure
 ~~~
 
-Expect five passing tests: three M1 shapes, `m2_adapter_boundaries`, and
-`m3_ffn_planner`.
+Expect six passing tests: three M1 shapes, `m2_adapter_boundaries`,
+`m3_ffn_planner`, and `m6_weight_readback_aliases`.
 The adapter suite runs 23 isolated cases with 95 checks covering capability
 queries, CPU routing, mixed graphs, mutable/immutable weights, cache reuse,
 and failure propagation. CTest registers artifact-dependent tests only after
@@ -675,6 +675,13 @@ allocations and actual simulator API transfers, with per-dispatch diagrams and
 reproduction commands. The [memory contracts](docs/m6-memory-contracts.md)
 define ownership and invalidation requirements. Diagnostics are opt-in; memory
 pooling and immutable residency are not enabled by this step.
+
+The next independent gate, [immutable FFN weight readback](docs/m6-weight-readback.md),
+adds `--ffn-weight-readback skip` to both Coral runners. It is disabled by default
+and retains no weight reuse across dispatches. It removes the three prepared
+weights' simulator readbacks while preserving their uploads and all activation
+and workspace synchronization. The guide includes the API, reproduction command,
+alias/lifecycle checks and measured results; budgeted residency remains future work.
 
 ### Performance measurements
 

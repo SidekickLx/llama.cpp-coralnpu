@@ -19,6 +19,8 @@ JSON Stats(const RuntimeStats &s) {
             {"kernel_instructions", s.kernel_instructions},
             {"host_executable_load_attempts", s.host_executable_load_attempts},
             {"failed_dispatches", s.failed_dispatches}, {"observer_errors", s.observer_errors},
+            {"ffn_weight_readbacks_skipped", s.ffn_weight_readbacks_skipped},
+            {"ffn_weight_readback_bytes_saved", s.ffn_weight_readback_bytes_saved},
             {"binding_allocations", s.binding_allocations}, {"upload_bytes", s.upload_bytes},
             {"download_bytes", s.download_bytes}, {"module_load_ms", s.module_load_ms},
             {"ffn_padded_rows", s.ffn_padded_rows}, {"ffn_cropped_rows", s.ffn_cropped_rows},
@@ -31,6 +33,7 @@ int Run(int argc, char **argv) {
         std::cout << "coral-ffn-runner --artifact DIRECTORY --inputs JSON [--inputs JSON ...]\n"
                      "                 --output NEW_JSON [--repeat 3] [--recreate 1]\n"
                      "                 [--weight-layout native|transposed] [--capacity-m B]\n"
+                     "                 [--ffn-weight-readback keep|skip] (zero residency)\n"
                      "Inputs: positional M3 F32 tensor JSON (X, gate, up, down).\n"
                      "All cases must share an exact profile. Each gets independent weights.\n"
                      "Output is published only after every Coral execution check succeeds.\n"
@@ -58,7 +61,9 @@ int Run(int argc, char **argv) {
     std::string program;
     for (std::size_t cycle = 0; cycle < options.recreate; ++cycle) {
         auto start = Clock::now();
-        DeviceContext device;
+        DeviceOptions device_options;
+        device_options.skip_ffn_weight_readback = options.skip_weight_readback;
+        DeviceContext device(device_options);
         const double device_ms = Milliseconds(start);
         start = Clock::now();
         FFNModule module(device, options.artifact, spec);
@@ -114,6 +119,8 @@ int Run(int argc, char **argv) {
                 {"engine", "coral-mpact"}, {"program_sha256", program},
                 {"abi", coral::contracts::FFNAbi(spec)}, {"capacity_m", spec.shape.m},
                 {"shape", {shape.m, shape.d, shape.f}}, {"repeat", options.repeat},
+                {"weight_readback", options.skip_weight_readback ? "skip" : "keep"},
+                {"weight_residency_budget_bytes", 0},
                 {"recreate", options.recreate}, {"input_read_ms", input_ms},
                 {"cases", std::move(cases)}, {"cycles", std::move(cycles)}};
     WriteNewJSON(options.output, report);

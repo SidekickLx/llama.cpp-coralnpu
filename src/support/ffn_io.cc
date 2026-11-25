@@ -73,6 +73,10 @@ FFNRunnerOptions ParseFFNOptions(int argc, char **argv, bool coral) {
             Require(value == "native" || value == "transposed", "unknown FFN weight layout");
             if (value == "transposed") result.weight_layout = contracts::FFNWeightLayout::Transposed;
         }
+        else if (flag == "--ffn-weight-readback" && coral) {
+            Require(value == "keep" || value == "skip", "FFN weight readback must be keep or skip");
+            result.skip_weight_readback = value == "skip";
+        }
         else if (flag == "--capacity-m" && coral) result.capacity_m = Count(value, kMaxElements);
         else if (flag == "--repeat") result.repeat = Count(value, 100);
         else if (flag == "--recreate" && coral) result.recreate = Count(value, 16);

@@ -38,6 +38,7 @@ struct Arguments {
     int decode = 3;
     std::string observation = "nodes";
     std::string ffn = "auto";
+    std::string ffn_weight_readback = "keep";
     fs::path jit_config;
 };
 
@@ -48,6 +49,7 @@ void Usage() {
         << "  --artifacts DIRECTORY   Required only in Coral mode (AOT profiles.tsv + VMFBs).\n"
         << "  --observation nodes|backend   Backend mode omits evaluation callbacks.\n"
         << "  --ffn auto|off   Use optional ffn.tsv regions or retain member execution.\n"
+        << "  --ffn-weight-readback keep|skip   Skip only immutable FFN weight readback; zero residency.\n"
         << "  --jit-config FILE   Opt in to FFN compilation on persistent cache misses.\n"
         << "A replay file supplies both prompt and decode input tokens. AOT mode invokes no compiler.\n";
 }
@@ -79,6 +81,8 @@ Arguments Parse(int argc, char **argv) {
             args.observation = value;
         } else if (key == "--ffn") {
             args.ffn = value;
+        } else if (key == "--ffn-weight-readback") {
+            args.ffn_weight_readback = value;
         } else if (key == "--jit-config") {
             args.jit_config = value;
         } else if (key == "--tokens") {
@@ -97,6 +101,13 @@ Arguments Parse(int argc, char **argv) {
     if (!args.jit_config.empty() &&
         (args.mode != "coral" || args.observation != "backend" || args.ffn != "auto")) {
         throw std::invalid_argument("--jit-config requires Coral backend observation and --ffn auto");
+    }
+    if (args.ffn_weight_readback != "keep" && args.ffn_weight_readback != "skip") {
+        throw std::invalid_argument("--ffn-weight-readback must be keep or skip");
+    }
+    if (args.ffn_weight_readback == "skip" &&
+        (args.mode != "coral" || args.observation != "backend" || args.ffn != "auto")) {
+        throw std::invalid_argument("skip FFN weight readback requires Coral backend observation and FFN auto");
     }
     if (args.ffn != "auto" && args.ffn != "off") {
         throw std::invalid_argument("--ffn must be auto or off");
@@ -228,6 +239,10 @@ void WriteStats(std::ostream &out, const adapter::Stats &after, const adapter::S
         << ",\"ffn_cropped_rows\":" << a.ffn_cropped_rows - b.ffn_cropped_rows
         << ",\"ffn_boundary_ms\":" << a.ffn_boundary_ms - b.ffn_boundary_ms
         << ",\"weight_cache_resets\":" << after.weight_cache_resets - before.weight_cache_resets
+        << ",\"ffn_weight_readbacks_skipped\":"
+        << a.ffn_weight_readbacks_skipped - b.ffn_weight_readbacks_skipped
+        << ",\"ffn_weight_readback_bytes_saved\":"
+        << a.ffn_weight_readback_bytes_saved - b.ffn_weight_readback_bytes_saved
         << ",\"logical_upload_bytes\":" << a.upload_bytes - b.upload_bytes
         << ",\"logical_download_bytes\":" << a.download_bytes - b.download_bytes
         << ",\"module_load_ms\":" << a.module_load_ms - b.module_load_ms
@@ -545,6 +560,7 @@ void Run(const Arguments &args) {
         // The model is read-only, and its owner below outlives the context and
         // all cached weight snapshots. No LoRA or weight mutation is permitted.
         options.immutable_model_weights = true;
+        options.device_options.skip_ffn_weight_readback = args.ffn_weight_readback == "skip";
         options.trace = Trace::OnCoral;
         options.trace_user_data = &trace;
         options.plan_trace = Trace::OnPlan;
@@ -664,6 +680,8 @@ void Run(const Arguments &args) {
     summary << "{\"schema\":\"coral-m2-run-v1\",\"status\":\"completed\",\"mode\":"
             << JsonString(args.mode) << ",\"observation\":" << JsonString(args.observation)
             << ",\"ffn\":" << JsonString(args.ffn)
+            << ",\"ffn_weight_readback\":" << JsonString(args.ffn_weight_readback)
+            << ",\"weight_residency_budget_bytes\":0"
             << ",\"coral_registered\":" << (coral ? "true" : "false")
             << ",\"registered_devices\":[\"CPU\"" << (coral ? ",\"CORAL\"" : "") << ']'
             << ",\"prefill_tokens\":" << tokens.prefill << ",\"decode_steps\":" << tokens.decode

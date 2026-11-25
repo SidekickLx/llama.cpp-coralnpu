@@ -2,6 +2,8 @@
 
 This is a measured baseline for the design discussion, not completion of M6.
 No weight-residency, pooling, placement or compiler optimization was added.
+The later [weight readback gate](m6-weight-readback.md) is reported separately;
+the measurements below remain the unoptimized step 1 baseline.
 
 The most important result is that prepared-weight reuse currently saves host work,
 but **does not avoid simulated weight uploads or readbacks**. All measured bindings

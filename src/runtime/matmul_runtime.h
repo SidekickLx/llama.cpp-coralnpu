@@ -56,6 +56,10 @@ struct RuntimeStats {
     // traffic. Count only successfully completed padded invocations.
     std::uint64_t ffn_padded_rows = 0, ffn_cropped_rows = 0;
     double ffn_boundary_ms = 0.0;
+    // Completed immutable FFN weight bindings whose simulator readback was
+    // omitted. They are still uploaded on every dispatch (zero residency).
+    std::uint64_t ffn_weight_readbacks_skipped = 0;
+    std::uint64_t ffn_weight_readback_bytes_saved = 0;
     double module_load_ms = 0.0;
     double invoke_ms = 0.0;
 };
@@ -63,15 +67,22 @@ struct RuntimeStats {
 namespace detail {
 struct DeviceState;
 struct WeightState;
+struct FFNWeightState;
 struct ModuleState;
 } // namespace detail
+
+struct DeviceOptions {
+    // Opt-in. Applies only to owning PreparedFFNWeights in validated FFN calls.
+    // The owned simulator drops its read-only cache at every dispatch boundary.
+    bool skip_ffn_weight_readback = false;
+};
 
 // Shared ownership keeps devices alive while a module or weight uses them.
 // All objects associated with a context are confined to one host thread.
 // Uses MPACT explicitly; there is no environment-selected hardware backend.
 class DeviceContext {
   public:
-    DeviceContext();
+    explicit DeviceContext(DeviceOptions options = {});
     ~DeviceContext();
     DeviceContext(const DeviceContext &) = delete;
     DeviceContext &operator=(const DeviceContext &) = delete;
@@ -101,7 +112,9 @@ class PreparedWeight {
     PreparedWeight &operator=(const PreparedWeight &) = delete;
 
   private:
+    PreparedWeight(const DeviceContext &, TensorBinding, bool ffn_weight);
     std::unique_ptr<detail::WeightState> state_;
+    friend struct detail::FFNWeightState;
     friend class LoadedModule;
     friend class FFNModule;
 };

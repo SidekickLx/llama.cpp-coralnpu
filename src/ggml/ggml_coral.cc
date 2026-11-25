@@ -104,6 +104,10 @@ void Accumulate(const RuntimeStats &before, const RuntimeStats &after) {
     sum.binding_allocations += after.binding_allocations - before.binding_allocations;
     sum.upload_bytes += after.upload_bytes - before.upload_bytes;
     sum.download_bytes += after.download_bytes - before.download_bytes;
+    sum.ffn_weight_readbacks_skipped +=
+        after.ffn_weight_readbacks_skipped - before.ffn_weight_readbacks_skipped;
+    sum.ffn_weight_readback_bytes_saved +=
+        after.ffn_weight_readback_bytes_saved - before.ffn_weight_readback_bytes_saved;
     sum.ffn_padded_rows += after.ffn_padded_rows - before.ffn_padded_rows;
     sum.ffn_cropped_rows += after.ffn_cropped_rows - before.ffn_cropped_rows;
     sum.ffn_boundary_ms += after.ffn_boundary_ms - before.ffn_boundary_ms;
@@ -145,7 +149,7 @@ struct PlannedSplit {
 };
 
 struct BackendContext {
-    DeviceContext device;
+    DeviceContext device{registration.options.device_options};
     std::map<ShapeKey, std::unique_ptr<LoadedModule>> modules;
     std::map<WeightKey, std::unique_ptr<PreparedWeight>> weights;
     std::map<PointwiseKey, std::unique_ptr<runtime::PointwiseModule>> pointwise_modules;
@@ -166,7 +170,8 @@ struct BackendContext {
         if (weight_generation == registration.weight_generation) return;
         // Rebuild our HAL objects and prepared snapshots. The pinned simulator
         // is process-global: this does NOT explicitly invalidate its sampled
-        // read-only cache. M6 documents and measures that lower-layer gap.
+        // read-only cache. The opt-in FFN readback backend instead owns its
+        // simulator and forgets read-only state at every dispatch boundary.
         // Build the replacement before discarding healthy caches.
         device.Reset();
         ffn_modules.clear();

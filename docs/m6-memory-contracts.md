@@ -1,6 +1,7 @@
 # M6 memory contracts and accounting
 
-Status: step 1 baseline. No pooling, placement, or residency optimization is enabled by this work.
+Status: step 1 baseline plus the opt-in [weight readback gate](m6-weight-readback.md).
+No pooling, placement, or cross-dispatch weight residency is enabled.
 
 ## Ownership and synchronization
 
@@ -18,7 +19,8 @@ An execution failure poisons its context; no partial output or implicit CPU repl
 | VM temporaries and output | IREE allocator / VM references | Reuse/alias decisions belong to the compiled program and HAL | Released when last reference dies; a physical slot may have several semantic roles |
 | Caller result vector | Invocation, then caller | Fresh owning B x D storage; resize crops logical rows without another copy | Caller controls lifetime; cannot pool behind a live owning return value |
 | GGML destination | Scheduler / graph allocation | Runtime result copied here after successful execution | Scheduler controls reuse, views and external consumers |
-| Simulator read-only cache | Process-global simulator backend | Host pointer + length + sampled content hash, **not** model generation | Not explicitly cleared by DeviceContext::Reset; see gap below |
+| Default simulator read-only cache | Process-global simulator backend | Host pointer + length + sampled content hash, **not** model generation | Not explicitly cleared by DeviceContext::Reset; see gap below |
+| Opt-in FFN readback backend | DeviceState owns its MPACT simulator; modules and snapshots retain that owner | Only owning FFN weight snapshots receive immutable sharing; actual dispatch aliases are checked | Forget read-only cache before/after every dispatch, and before simulator destruction; Reset preserves the option but creates a new owner |
 | Simulator writable staging | Dispatch-local address planning | Upload before run, read back after run; may alias within one dispatch | Address reuse alone does not establish cross-dispatch data validity |
 
 A model generation and a device-owner identity are different from a simulator lifetime.
@@ -38,10 +40,27 @@ go undetected. Dispatch read-only access is not a promise of immutability across
 activations and generated intermediate values also change. Reallocated weight snapshots can
 also reuse addresses. Existing M5 numerical tests did not prove safety for arbitrary sparse updates.
 
-The current measured FFN path marks all bindings writable and does not enter the read-only
+The step 1 baseline FFN path marks all bindings writable and does not enter the read-only
 cache. Consequently these observations do not establish a current sparse-update failure in that
 path. They are correctness requirements before enabling immutable residency. Step 1 does not
 enable it or claim a reproduced stale-output failure.
+
+The opt-in readback policy resolves this gate without relying on sampled hashes.
+Its simulator belongs to DeviceState and uses upstream dispatch APIs with the
+original access flags. Each FFN call borrows the three immutable snapshots'
+mapped host ranges until synchronous completion. Before dispatch, the backend
+rejects writable overlaps, crossing ranges and any other read-only binding.
+The scope admits only prepared FFN weights from the validated artifact ABI;
+it does not prove arbitrary kernel machine code cannot write an input.
+
+The read-only cache is forgotten before and after every dispatch, including
+failed dispatches, so every weight is uploaded again. This removes valid reuse
+entries; it does not erase old bytes in simulated DDR. A retained-byte budget of
+zero is therefore a reuse policy, not a claim that simulator memory is zeroed.
+Generation replacement destroys old snapshots; owner reset cannot reuse their
+device bindings. Old externally retained modules/snapshots keep their original
+owner alive and cannot be mixed with the new owner. Execution failure still
+poisons the runtime context.
 
 ## Accounting boundaries
 

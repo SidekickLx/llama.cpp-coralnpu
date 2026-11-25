@@ -37,6 +37,7 @@ struct Options {
     // Opt-in promise: WEIGHTS leaf tensors remain immutable and their storage
     // stays alive until every backend using this registration has been freed.
     bool immutable_model_weights = false;
+    runtime::DeviceOptions device_options;
     void (*trace)(const NodeEvent &, void *) = nullptr;
     void *trace_user_data = nullptr;
     // Synchronous, borrowed plan inspection inside our graph_optimize callback.
