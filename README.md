@@ -18,6 +18,9 @@ a [standalone runner with three-way numerical acceptance](docs/m4-runner.md), an
 [complete-region GGML execution](docs/m4-ggml-regions.md).
 Its [compiler-free deployment gate](docs/m4-deployment-test-report.md) has also
 passed, completing the planned M4 AOT software acceptance scope.
+The [M6 F32 memory and scheduling acceptance gate](docs/m6-acceptance.md) has
+also passed, including budgeted weights, buffer pools, static placement and
+writable intermediates within an FFN invocation.
 These are development milestones. The first `v0.1.0` release
 is reserved for SoC integration; completing M2 does not constitute that release.
 
