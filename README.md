@@ -43,6 +43,10 @@ is reserved for SoC integration; completing M2 does not constitute that release.
   scheduler, with explicit MAC, boundary-volume and FFN padding limits.
   Cached decisions include reasons and runtime evidence; upstream llama.cpp
   remains unmodified. See the [policy and acceptance report](docs/m6-static-placement.md).
+- **Optional writable FFN residency:** retain private intermediates in simulator
+  DDR across dispatches within one invocation, with a byte budget, import
+  coherence checks and final output synchronization. See the
+  [contract and acceptance report](docs/m6-intermediate-residency.md).
 - **Persistent C++ runtime:** VM/device lifetime management, tensor ABI checks,
   module reuse, and an opt-in immutable model-weight cache.
 - **A real model path:** llama.cpp loads GGUF, tokenizes the prompt, builds
@@ -575,9 +579,10 @@ cmake -S . -B build/m1 \
 ctest --test-dir build/m1 --output-on-failure
 ~~~
 
-Expect nine passing tests: three M1 shapes, `m2_adapter_boundaries`,
+Expect ten passing tests: three M1 shapes, `m2_adapter_boundaries`,
 `m3_ffn_planner`, `m6_weight_readback_aliases`, `m6_weight_residency_policy`,
-`m6_buffer_pool_lifetimes`, and `m6_static_placement_policy`.
+`m6_buffer_pool_lifetimes`, `m6_static_placement_policy`, and
+`m6_intermediate_residency`.
 The adapter suite runs 23 isolated cases with 95 checks covering capability
 queries, CPU routing, mixed graphs, mutable/immutable weights, cache reuse,
 and failure propagation. CTest registers artifact-dependent tests only after
@@ -712,6 +717,18 @@ demonstration, not a hardware-calibrated optimum. Every run writes
 `placement.json`, including an explicit disabled marker when no policy is used.
 The report covers planning overhead, actual mixed backend ownership, AOT/JIT,
 bucket rejection, numerical checks and simulator transfer/performance evidence.
+
+[Writable FFN intermediates](docs/m6-intermediate-residency.md) add
+`--intermediate-residency-bytes N` to both runners. Default `0` disables the
+optimization; positive budgets require `--ffn-weight-readback skip` and are
+rounded down to 64-byte alignment (maximum 128 MiB). During one validated FFN,
+admitted VM allocations retain stable DDR addresses and skip repeated uploads
+and immediate readbacks. The returned output is synchronized before publication;
+other private dirty data is discarded at scope exit. Insufficient capacity
+streams safely. The tested 256 KiB budget covers both native and P1 workspaces;
+it is a capacity example, not a universal recommendation. No llama.cpp patch is
+required. The report includes standalone, full-model, JIT, lifecycle and measured
+traffic/performance evidence.
 
 ### Performance measurements
 
