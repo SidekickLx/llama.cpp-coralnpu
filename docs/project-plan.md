@@ -1,13 +1,16 @@
 # 开发计划与版本约定
 
-> 版本约定更新（2026-11-16）：M1、M2 等标记表示开发里程碑，M2 验收不等于发布 v0.1.0。
-> 首个 v0.1.0 计划在 SoC 集成完成后再发布。下文保留原方案中的 v0.1/v0.2/v0.3
-> 阶段标签，供理解原始工作分组；它们不再代表 GitHub release 版本或承诺的发布顺序。
-> 原阶段中的 FFN、AOT/JIT、W8A8/W4A8 和驱动要求仍然有效。
+> 执行顺序更新（2026-11-26）：**M6（已验收）→ M7 单 NPU SoC → M6Q 量化 → M8 单 CPU／多 NPU 计算集群**。
+> 保留 M6Q 作为量化阶段的历史编号，避免旧报告与分支引用失效；编号不代表它仍在 M7 之前执行。
+> M7 必须闭合 Linux guest 内的 llama.cpp → GGML backend → IREE → 自有 driver → NPU 路径。
+> 首个 v0.1.0 在 M7 的 SoC 集成验收后再考虑发布，不能仅凭 Linux 启动或 driver 小程序验收发布。
+> 原方案中的 v0.1/v0.2/v0.3 工作分组已在本文改为里程碑名称；M6Q 和 M8 的 release 版本另行决定。
 
-项目目标是在不购买硬件的 Linux 环境中，为 llama.cpp 开发 CoralNPU 后端，把 GGML 中受支持的矩阵乘和 SwiGLU FFN 子图编译为设备可执行产物，在 IREE runtime 与 MPACT 上运行；进一步完成 AOT/JIT、IR 优化、调度、内存与权重缓存，并将 W4A8（packed INT4 权重、INT8 activation）的设备端解包和混合精度执行纳入 v0.2 必做范围。后续扩展到 Renode 中的 ARM Linux 驱动集成。
+项目目标是在不购买硬件的 Linux 环境中，为 llama.cpp 开发 CoralNPU 后端，把 GGML 中受支持的矩阵乘和 SwiGLU FFN 子图编译为设备产物，经 IREE 与 MPACT 验证；在已有 AOT/JIT、IR 优化、调度、内存与权重缓存基础上，先在 Renode 模拟 SoC 的 ARM Linux guest 内完成单 NPU F32 推理，再实现 W8A8 与 W4A8，最后设计并验证一个主控 CPU 驱动多个 NPU 实例的计算集群。
 
-项目沿用此前 Tenstorrent 方案的分层与验收方式，但 CoralNPU 版从第一个矩阵乘实验开始使用编译产物：v0.1 交付 F32 可运行后端；v0.2 必须交付 FFN 编译、AOT/JIT、缓存、调度，以及 Q1 W8A8 基线和 Q2 W4A8 packed-weight 真正设备执行；v0.3 交付 Linux 驱动实验。W4A8 不要求改 RTL 原生 INT4 PE，而是由 NPU 端解包后复用整数计算路径。阶段、接口、目录和工时均为项目设计；资料基线日期为 2026 年 11 月 15 日，实际工具链组合在 M0 验证后固定。
+量化仍为正式必做阶段，只调整实施顺序。W4A8 采用 packed INT4 权重、INT8 activation，由 NPU 按 tile 解包后复用整数计算路径，不要求原生 INT4 PE/RTL。M8 首版以两个独立 NPU 实例验证设备管理与分片，再扩展四实例；采用标准 StableHLO/IREE、已有 GGML backend 扩展点和可复用的 driver 接口，保持上游 llama.cpp 未修改。
+
+资料与现有实现基线保持固定 revision；SoC、量化和多 NPU 的新 target profile 分别通过兼容性 gate 后加入锁定信息。计划中的接口、目录、工时和 M8 拓扑是项目设计，不代表当前已经实现。
 
 # 一 项目背景
 
@@ -21,16 +24,17 @@ MPACT 用于日常功能开发；Verilator 用于少量 RTL 实验；Renode 用�
 
 # 二 目标和完成标准
 
-| 版本 | 交付能力 | 完成证据 |
+| 执行阶段 | 交付能力 | 完成证据 |
 | - | - | - |
-| v0.1 后端集成 | 二维 F32 MUL_MAT 经 AOT 产物进入 MPACT；小型 GGUF 模型完成短 prefill 和 decode | CPU 数值对照、真实 NPU dispatch、节点分配日志、长期存活的 C/C++ runtime |
-| v0.2 编译、调度与 W4A8 | 闭合 SwiGLU FFN、typed IR、统一 AOT/JIT、缓存、IR 优化、权重复用；必须新增 Q1 W8A8 数值基线与 Q2 packed W4A8 设备端解包/INT8 计算 | FFN 与 W4A8 真实 NPU dispatch、逐 group 数值参考、压缩权重传输报告、跨进程复用、缓存失效、placement 与数据移动证据 |
-| v0.3 Linux 驱动 | Renode ARM Linux 中的 platform driver、设备程序执行、完成与错误处理 | 从用户态到 MMIO 的调用链、受控小程序、超时和复位测试、可复现补丁 |
-| 后续系统接通 | IREE 的 Linux execution backend 接到上述 driver | ISA、内存与 dispatch ABI 对齐后，先运行编译的小 kernel，再运行 GGML backend |
+| M1–M2 F32 后端（已完成） | 二维 F32 MUL_MAT 经 AOT 进入 MPACT；小 GGUF 模型短 prefill/decode | CPU 对照、真实 NPU dispatch、节点路由、长期存活 C/C++ runtime |
+| M3–M6 编译与内存（已完成） | StableHLO FFN、统一 AOT/JIT、缓存、优化、权重与中间值驻留、pool、静态 placement | 语义与数值检查、实际数据移动、缓存失效、内存高水位及 [M6 验收报告](m6-acceptance.md) |
+| **M7 单 NPU SoC（下一步）** | ARM Linux guest、自有 driver、IREE Linux transport、guest 内 llama.cpp 的 matmul 和完整 FFN | UART/启动与复位、MMIO/IRQ、ISA/内存/ABI gate、guest CPU 对照和真实 NPU 指令证据；D1–D5 全部通过 |
+| **M6Q W8A8/W4A8（M7 后）** | Q1 整数数值基线、Q2 packed W4 设备端解包与 INT8 计算，复用 M7 transport | MPACT 数学参考与真实整数 dispatch；至少一个量化 FFN 经已验收 SoC 路径执行；实际 packed 传输、误差与缓存报告 |
+| **M8 单 CPU／多 NPU（新增）** | 一个主控 CPU 管理 2/4 个 NPU 实例；独立任务、matmul 分片及 FFN 张量并行 | 架构契约、设备身份与独立执行证据、分片/归约正确性、故障隔离、流量与时间线报告 |
 
-v0.2 是编译器、推理系统与量化执行方向的核心成果，其中 Q2 W4A8 是正式必做，不再放在未来选修。v0.1 仍限定 F32；v0.2 依次验证 W8A8，再实现 packed W4A8。完整覆盖 Linux 内核驱动目标需要 v0.3；现有 IREE 用户态 HAL 与 Linux kernel driver 分别验收。
+M7 先使用 F32，与量化实现解耦；M6Q 的 Q1→Q2 顺序及真正设备端 unpack 要求不变。M8 复用 M7 的平台与 driver、M6 的内存契约以及 M6Q 的数值 profile，先用 F32 定位分片与同步问题，再接量化 shard。新增多设备能力不要求改上游 llama.cpp scheduler。
 
-最终演示使用同一模型和固定 token 输入，对比 CPU、逐算子 AOT、FFN AOT、首次 JIT 与缓存命中。每种模式都给出实际计算位置，不能用“GGML 已分配给 Coral backend”代替 NPU 执行证据。
+最终演示固定模型与输入 token，对比 guest CPU、单 NPU、量化单 NPU 和多 NPU 路径。分别记录执行位置、数值误差、内存搬运、调度和 guest/模拟器耗时。启动多个 NPU、缓存命中或完成数学分片，都不能单独证明实际并行加速。
 
 # 三 初始范围和技术选型
 
@@ -43,15 +47,16 @@ v0.2 是编译器、推理系统与量化执行方向的核心成果，其中 Q2
 | 正式执行入口 | C/C++ 调用 IREE runtime 和已有 Coral HAL | 避免每个算子启动命令行进程 |
 | 编译产物 | module.vmfb、manifest、IR 和 placement 报告 | 统一 AOT/JIT 的执行接口 |
 | 首个模型 | stories260K-f32.gguf | 用很小的真实模型完成集成 |
-| 初始精度 | v0.1 F32 输入、权重和输出，显式关闭 Coral fast math | 将布局错误与精度近似分开定位 |
-| v0.2 INT8 基线（Q1） | 对称 W8A8，INT8×INT8，INT32 分组累加、FP32 scale 合并 | 验证原生整数执行路径与量化数值语义 |
-| v0.2 必做量化（Q2） | signed INT4 packed 权重＋INT8 activation，group size 首选 64；NPU 端按 tile 解包为 INT8 计算 | 同时验证模型准备、编译 lowering、设备执行与权重传输收益 |
+| 初始精度 | M1–M7 F32 输入、权重和输出，显式关闭 Coral fast math | 将布局错误与精度近似分开定位 |
+| M6Q INT8 基线（Q1，M7 后） | 对称 W8A8，INT8×INT8，INT32 分组累加、FP32 scale 合并 | 验证原生整数执行路径与量化数值语义 |
+| M6Q 必做量化（Q2，Q1 后） | signed INT4 packed 权重＋INT8 activation，group size 首选 64；NPU 端按 tile 解包为 INT8 计算 | 同时验证模型准备、编译 lowering、设备执行与权重传输收益 |
 | 初始 shape | exact M=1、16、32；D/F 来自合成测试和实际模型 | 覆盖 decode 与短 prefill |
 | 首个完整子图 | 无 bias 的 SwiGLU FFN，边界在 RMSNorm 后、residual add 前 | 无 KV 写入，适合建立安全执行边界 |
 | 其余计算 | attention、RoPE、KV cache、embedding 等先留在 CPU | 控制动态状态与首版范围 |
-| 驱动环境 | Renode 的 ARM Linux 与 CoralNPU 示例 | 练习 SoC 中的 platform device 集成 |
+| 驱动环境 | M7：Renode ARM Linux guest 与一个 CoralNPU 实例 | 完成自有 platform driver 与 guest llama.cpp 链路 |
+| 多 NPU 拓扑 | M8：一个主控 CPU 域，2 实例起步、4 实例扩展 | 先固定设备/内存/队列身份，再验证矩阵与 FFN 分片 |
 
-v0.1 不加入 GGUF Q4/Q8、MoE、多设备、异步多队列和完整 attention offload。v0.2 必须实现 Q1 W8A8 与 Q2 W4A8，但首个 W4A8 权重格式由本项目从 F32 GGUF 权重离线量化生成，不要求直接兼容 GGUF 的 Q4_0、Q4_K 或其他 block encoding；这些格式的直接 importer 仍为未来扩展。BF16 是另一条独立数值 profile，不是 Q2 的依赖。
+M1–M7 的基础路径不加入 GGUF Q4/Q8、MoE、多设备和完整 attention offload；多 NPU 队列与分片列入 M8。M6Q 必须实现 Q1 W8A8 与 Q2 W4A8，但首个 W4A8 权重格式由本项目从 F32 GGUF 权重离线量化生成，不要求直接兼容 GGUF 的 Q4_0、Q4_K 或其他 block encoding；这些格式的直接 importer 仍为未来扩展。BF16 是另一条独立数值 profile，不是 Q2 的依赖。
 
 模型从 [ggml-org 测试模型仓库](https://huggingface.co/ggml-org/test-model-stories260K/tree/main) 获取，在 M0 固定文件 revision、SHA256、tokenizer 与模型元数据。合成小 DAG 用于控制尺寸和异常条件，真实 GGUF 用于验证集成。
 
@@ -74,6 +79,11 @@ flowchart TD
     K --> F
     F --> L["IREE C runtime 与 Coral HAL"]
     L --> M["MPACT execution backend"]
+    L --> U["M7 Linux execution backend"]
+    U --> V["Guest platform driver"]
+    V --> W["Renode 中的 NPU"]
+    E -.-> P["M8 cluster execution plan"]
+    P -.-> Q["多个 NPU worker 与结果归约"]
     I --> R["StableHLO CPU reference evaluator"]
     R --> T["与 GGML CPU 对照测试"]
 ```
@@ -87,7 +97,8 @@ AOT 与 JIT 复用同一个编译函数，差别是调用时机。第一阶段�
 | Compiler frontend | GGML→StableHLO importer、函数 ABI/子集检查、数值对照与来源映射 | MLIR/StableHLO types、builders、verifier、reference interpreter；Coral IREE lowering 与 LLVM codegen |
 | Artifact manager | manifest、compatibility、cache key、AOT/JIT、原子发布 | VMFB 格式及 IREE module 加载 |
 | Runtime adapter | 资源 owner、输入输出绑定、权重准备、buffer 复用和计数 | IREE C API、Coral HAL、MPACT |
-| Linux integration | platform driver、UAPI、设备加载协议、Linux execution backend | Renode 平台、Coral 控制寄存器与接口 |
+| Linux integration | M7 platform driver、UAPI、设备加载协议、Linux execution backend 与 guest 应用部署 | Renode 平台、Coral 控制寄存器与接口 |
+| Cluster orchestration | M8 topology、分片、设备 worker、依赖与归约计划、每设备内存身份 | IREE device group/同步抽象、M7 driver、标准 StableHLO 与成熟张量并行模式 |
 
 IREE HAL 与底层 execution backend 是后续 transport 的扩展点。当前 `runtime/driver/coralnpu_exec_backend.h` 定义 dispatch 接口；可以在其下增加 Linux 实现。接口存在不等于平台已经兼容，还需要验证加载格式、地址空间和 dispatch ABI。[执行接口](https://github.com/google-coral/coralnpu-compiler/blob/main/runtime/driver/coralnpu_exec_backend.h)
 
@@ -181,7 +192,7 @@ M0–M1 验证四个假设：
 
 **验收**：prefill 和 decode 均有非零 NPU 执行；固定 token 输入下 logits 可对照；不支持的节点由 CPU 执行；热运行不触发编译；runtime 错误不会伪装成成功。
 
-**交付**：v0.1、模型演示入口、节点路由日志、数值与 offload 报告。
+**交付**：M2 F32 后端、模型演示入口、节点路由日志、数值与 offload 报告；首个 release 仍等待 M7 SoC 验收。
 
 当前 GGML 把 supports_op/supports_buft 放在 device 接口，把 graph_compute 放在 backend 接口。BLAS 的结构可参考，但其 batch 策略不能直接用于本项目的 M=1 验收。[backend 接口](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-backend-impl.h)；[BLAS 实现](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-blas/ggml-blas.cpp)
 
@@ -374,19 +385,89 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 ### M6 整体验收与交付
 
-**状态：已验收。** 核心与进阶条件均已通过，见 [M6 整体验收结论](m6-acceptance.md)。已核对六份阶段证据及当前二进制哈希，普通与诊断构建 CTest 均为 10/10。此结论仅覆盖 M6 F32 内存与调度；M6Q 量化及 SoC 集成仍为后续独立验收项。
+**状态：已验收。** 核心与进阶条件均已通过，见 [M6 整体验收结论](m6-acceptance.md)。已核对六份阶段证据及当前二进制哈希，普通与诊断构建 CTest 均为 10/10。此结论仅覆盖 M6 F32 内存与调度；下一步为 M7 SoC，随后为 M6Q 量化与 M8 多 NPU，各自独立验收。
 
 **核心验收**：热运行不重复做相同权重准备；不可变权重上传可复用；buffer pool 不读到旧数据；内存高水位稳定；所有优化保持既定数值契约。
 
 **进阶验收**：至少一个受限 region 的可写中间值能够跨 dispatch 留在模拟设备，并证明对应 staging bytes 下降。只有这项通过后，报告才使用“中间 tensor 常驻”；未通过时保留同步 staging 并清楚报告其开销。
 
-**交付**：v0.2 的权重与调度基础、buffer pool、调度报告，以及中间值驻留的独立补丁或明确的剩余差距。完成后还必须通过 M6Q 的 W8A8＋W4A8 设备端执行验收，才能发布 v0.2。
+**交付**：已验收的权重与调度基础、buffer pool、调度报告，以及受限 FFN 中间值驻留。M6 完成后先进入 M7 的 SoC F32 闭环；M6Q 的 W8A8＋W4A8 保留为其后的正式必做阶段。
 
 DMA overlap 是后续研究题。当前源码文档说明生成代码尚未接入 DMA driver，MPACT 也不能用来测量真实 DMA/compute overlap，不能把异步 API 或双缓冲结构本身当作带宽收益。[DMA 实现状态](https://github.com/google-coral/coralnpu-compiler/blob/main/docs/design/dma.md)
 
+## M7 单 NPU SoC：Renode ARM Linux、driver 与 llama.cpp（下一步）
+
+**阶段定位**：紧接已验收 M6，先以 F32 完成单 NPU SoC。M7 负责从可启动平台推进到 guest 内的真实 llama.cpp 推理，量化不作为入口依赖。D1–D3 可分别交付，但只有 D4 与 D5 也通过，才标记 M7 完成并考虑首个 v0.1.0。
+
+**首个工作项**：盘点锁定的 Renode、guest kernel/rootfs、DTB、交叉工具链与 UART 启动方式，复现已有单 NPU demo；同时列出当前 IREE ELF/CRT 与该设备模型的 ISA、地址空间、TCM/DDR 和完成协议差距。先产出可复现平台和差距清单，再冻结新的 SoC target profile。
+
+现有 Renode 示例在 i.MX 8M Plus 的 Cortex-A53 Linux 中加载 CoralNPU 小程序，通过 MMIO 控制执行。以它作为系统基线，然后编写自己的 Linux platform driver。[系统示例说明](https://antmicro.com/blog/2026/07/renode-and-verilator-for-coral-npu)；[启动脚本](https://github.com/renode/renode/blob/master/scripts/complex/coral_npu/imx8mplus_linux_coral.resc)；[测试脚本](https://github.com/renode/renode/blob/master/tests/peripherals/imx8mplus_linux_coral_demo.robot)
+
+### D1 复现系统与设备访问
+
+启动 Linux，运行官方 RVV 加法，追踪 host 地址、NPU 地址、TCM、CSR、boot PC、halt/reset 的对应关系。保存 guest kernel、rootfs、平台描述、模型版本和下载校验值。提供 UART 控制台、启动/停止/复位脚本与可重复加载的小程序入口；持续运行的平台与单次 kernel 提交分别管理。先保留示例 CPU 配置，M8 再固定单主控核基线。
+
+**验收**：可复现加载、执行、读取结果。D1 只表示系统基线通过，不表示自有 driver 已完成。
+
+### D2 最小 Linux platform driver
+
+先固定并验证 guest kernel 源码、config、交叉编译器、DTB 和模块加载路径，确认自有 driver 可以构建并装入该 guest。现成 Linux 镜像能启动，不代表已有匹配的驱动开发环境。
+
+1. 用设备树描述设备资源，在 probe 中映射 CSR 与受控 TCM 窗口。
+
+2. 建立单设备、单任务的字符设备接口，先采用同步提交与有上限轮询。
+
+3. 用户态 loader 解析受信测试 ELF，生成受控加载段；内核检查范围、长度、溢出和权限，不接受任意设备地址访问。
+
+4. 设计 `GET_INFO / LOAD / RUN / WAIT / RESET` 等项目 UAPI，状态转换和 ownership 明确。
+
+5. 执行 scalar 或 RVV 小程序，验证不同输入和连续多次调用。
+
+**验收**：程序通过自有 driver 执行；非法范围被拒绝；结果、错误码和执行状态可追踪。此阶段不要求 IREE FFN 已接入。
+
+MMIO 使用 Linux 的 readl/writel、memcpy_toio/memcpy_fromio 等 I/O 接口，不对 \_\_iomem 直接使用普通 memcpy。host 用户态虚拟地址、CPU 物理地址和 NPU 地址分别记录与转换，不能直接互传指针。[Linux 设备 I/O](https://docs.kernel.org/driver-api/device-io.html)
+
+### D3 完成通知与故障处理
+
+将模型的 halted/faulted 信号按平台实际能力接到 GIC，并补充设备树和中断处理；未接 IRQ 前保留有上限轮询。用 completion/wait queue 管理完成，加入 timeout、reset、busy、进程退出和失败清理。禁止复位尚未完成时重用输出内存。
+
+halted 不能单独代表任务成功。测试程序增加本次请求的完成标记，后续 IREE 路径检查对应 dispatch request 的版本、状态和返回码，防止复位状态或上一次完成被误认为本次结果。
+
+**验收**：至少一条完成通知路径和故障路径可复现；超时后先确认设备停止，再复位并验证，失败则进入 FAULTED 并拒绝后续提交。设备停止前不释放或复用相关 buffer；连续运行不会沿用旧状态。交付 M7 driver、用户态测试及 trace；此项单独通过仍不代表完整 M7。
+
+### D4 将 IREE execution backend 接到 Linux driver
+
+先完成三个兼容性 gate，再开发 transport：
+
+| Gate | 必须确认 |
+| - | - |
+| ISA | compiler 发出的 scalar/RVV/VME 指令在该 Renode model 中可执行；必要时先选共同支持的 RVV 子集 |
+| 内存 | ITCM/DTCM、外部 DDR、可执行范围、32 位地址与 linker profile 一致 |
+| Dispatch ABI | ELF 加载段、CRT、entry/ordinal、dispatch state、binding 地址、local memory 和完成状态一致 |
+
+当前 Renode CoralNPU 模型与 MPACT/IREE 执行环境有具体差异：Renode 模型固定较小的 TCM，并配置相应访问窗口；IREE 模拟路径使用额外 DDR staging。先做共同子集的小程序，再决定修改内存模型、编译 profile 或接入更新 RTL。[Renode 模型](https://github.com/renode/renode-infrastructure/blob/master/src/Emulator/Cores/RiscV/CoralNPU.cs)；[IREE staging 实现](https://github.com/google-coral/coralnpu-compiler/blob/main/runtime/sim/simulator_inline.c)
+
+VMFB 始终由 host 用户态 IREE 解释；kernel driver 不解析 VMFB。Linux execution backend 处理设备 executable 和 binding，driver 负责经过校验的加载、访问与执行控制。设备 ELF 还需要符合所选 CRT 和 dispatch ABI，不能把任意 ELF 当作可互换的 IREE kernel。[dispatch ABI](https://github.com/google-coral/coralnpu-compiler/blob/main/crt/coralnpu_dispatch.h)
+
+Linux transport 优先挂到 `coralnpu_exec_backend`，上层 GGML 与 artifact manager 保持接口稳定。先接一个编译生成的小 kernel，再接 FFN。x86 host 与 ARM host 的 runtime 需要各自构建；包含 host CPU executable 或 host-specific 特性的 VMFB 按 host target 重新编译，不能默认同一文件跨主机复用。[IREE CPU target](https://iree.dev/guides/deployment-configurations/cpu/)
+
+D4 的工作量在三个 gate 完成后估计。现有 ARM Linux demo 不证明最新 VME FFN 已能直接运行，driver 的 D2/D3 成果可以独立完成。模型或编译 profile 不兼容时，记录可复现阻塞，不用 host 数值 kernel 替代目标 NPU 执行以通过 gate。
+
+### D5 Guest 内真实 llama.cpp 模型闭环与 SoC 验收
+
+1. 为 ARM Linux guest 构建固定 revision 的 llama.cpp、自有 GGML backend 和 IREE runtime；模型、AOT artifact 与用户态程序一并部署。首版 compiler 留在开发主机，guest 只加载兼容产物。
+2. 在同一 guest 内分别运行 CPU-only 与 Coral 模式，使用相同 F32 GGUF、固定 token 输入、短 prefill 和连续 decode。matmul 与完整 FFN 都必须经自有 Linux driver 到达实际 NPU 模型，其余算子由 guest CPU 执行。
+3. 保存 UART、guest 应用日志、driver 请求 ID/完成状态、设备指令或 trace、logits、实际 staging 字节和内存高水位。开发主机 MPACT 结果用于交叉定位，不替代 guest 路径证据。
+4. 验证重复模型运行、不同权重、应用退出、超时、设备复位及重启后重新加载。复位后清除旧代次与驻留状态；设备尚未停止时不回收其 buffer。
+5. guest 中不安装 compiler 可执行入口，仍可完成 AOT 推理。guest JIT compiler 部署是后续选项，不阻塞首版 SoC 闭环。
+
+**M7 总体验收**：D1–D5 全部通过；真实 guest llama.cpp 同时覆盖 matmul 和完整 FFN 的 NPU 执行；固定 token logits 满足冻结的 F32 数值契约；host/guest/NPU 地址映射、内存访问和错误恢复可解释。只启动 Linux、运行官方 demo，或在 WSL 执行 llama.cpp 通过外部桥接控制模型，都只能算子阶段成果。
+
+**交付**：锁定的可重建 guest、平台/设备树、自有 driver 与 UAPI、Linux execution backend、SoC target profile、guest 部署/模型演示脚本，以及功能/故障/内存报告。D5 通过后可评估 v0.1.0 发布，再进入 M6Q；不在本次计划变更中创建 release。
+
 ## M6Q 正式必做：Q1 W8A8 基线与 Q2 W4A8 packed-weight NPU 执行
 
-**阶段定位**：在 M3–M6 的 FFN、AOT/JIT、artifact、内存和调度框架稳定后实施，完成本阶段才发布 v0.2。目标不是单纯把磁盘模型压成 INT4，而是让经 GGML backend 提交的编译后 CoralNPU 程序实际读取 packed INT4，并在设备上按 tile 解包／转换为 INT8 做矩阵运算。原生 4-bit MAC/ISA/RTL 扩展不在本阶段范围内。
+**阶段定位**：在 M7 D5 的单 NPU SoC F32 闭环验收后实施，复用 M3–M6 与 M7 的 compiler、artifact、缓存、内存和 Linux transport。保留 M6Q 历史编号及原 Q0–Q2 语义要求，量化不再阻塞 SoC 开发。目标不是单纯把磁盘模型压成 INT4，而是让经 GGML backend 提交的编译后 CoralNPU 程序实际读取 packed INT4，并在设备上按 tile 解包／转换为 INT8 做矩阵运算。原生 4-bit MAC/ISA/RTL 扩展不在本阶段范围内。
 
 ### Q0 数值规范与格式（各子阶段共用）
 
@@ -453,7 +534,7 @@ Y[m,n]     = sx[m] * sum_g (sw[n,g] * float(partial[g]))
 
 5. 同一 profile 重复执行不再量化/packing 权重；编译缓存跨进程有效；新的 weight hash、group size、layout、量化策略或 compiler revision 正确失效。
 
-**v0.2 Q2 完成标准**：W4A8 在 MPACT 上有真实 device-side unpack 和 INT8 dot；`M=1` 与 prefill 均测试；与独立量化数学 reference 数值一致，并且报告相对 F32 模型的实际量化误差；至少一个真实 GGML FFN 的 W4A8 路径可执行；packed 权重占用与传输量可验证；AOT/JIT 缓存身份正确。没有设备端 unpack 的结果只能标记为 Q2a baseline，不能宣称 Q2 完成。
+**M6Q Q2 完成标准**：W4A8 在 MPACT 上有真实 device-side unpack 和 INT8 dot；`M=1` 与 prefill 均测试；与独立量化数学 reference 数值一致，并且报告相对 F32 模型的实际量化误差；至少一个真实 GGML FFN 的 W4A8 路径可执行；packed 权重占用与传输量可验证；AOT/JIT 缓存身份正确。同时在 M7 锁定的 SoC profile 上验证至少一个量化 matmul 和真实 GGML FFN 的 AOT 执行，提供 guest→driver→NPU 的执行证据及 host target 校验。若该模型缺少整数 ISA 或内存能力，单列修复 gate；MPACT 通过只能记录为计算子 gate，不能标记完整 SoC 量化集成通过。没有设备端 unpack 的结果只能标记为 Q2a baseline，不能宣称 Q2 完成。
 
 ### Q2 风险与退出条件
 
@@ -467,61 +548,27 @@ Y[m,n]     = sx[m] * sum_g (sw[n,g] * float(partial[g]))
 
 - strict 模式校验真实设备 dispatch 和 W4 ABI，禁止未标记的 host unpack/CPU fallback。功能或 ISA 不支持时明确阻塞，不放宽验收定义。
 
-**交付**：`quantization/w4_format.md`、`quantization/w8a8_reference`、`quantization/w4_packer`、`compiler/passes/w4_lowering`、`tests/quant/`、W4A8 FFN AOT/JIT 产物、placement/指令/传输/精度报告。此项新增预计 96–184 小时，纳入 v0.2 核心预算。
+**交付**：`quantization/w4_format.md`、`quantization/w8a8_reference`、`quantization/w4_packer`、`compiler/passes/w4_lowering`、`tests/quant/`、W4A8 FFN AOT/JIT 产物、placement/指令/传输/精度报告。原量化软件估算为 96–184 小时；新增 SoC 回归与可能的整数模型修复在 M7 的能力清单上另行估算。M8 在本阶段之后进入多 NPU 集成。
 
-## M7 Renode ARM Linux 与 driver 实验
+## M8 单 CPU 驱动多个 NPU 的计算集群（新增）
 
-现有 Renode 示例在 i.MX 8M Plus 的 Cortex-A53 Linux 中加载 CoralNPU 小程序，通过 MMIO 控制执行。以它作为系统基线，然后编写自己的 Linux platform driver。[系统示例说明](https://antmicro.com/blog/2026/07/renode-and-verilator-for-coral-npu)；[启动脚本](https://github.com/renode/renode/blob/master/scripts/complex/coral_npu/imx8mplus_linux_coral.resc)；[测试脚本](https://github.com/renode/renode/blob/master/tests/peripherals/imx8mplus_linux_coral_demo.robot)
+**阶段定位**：M7 单设备 SoC 和 M6Q 量化完成后的下一阶段。这里的“NPU 矩阵”定义为独立的 CoralNPU 计算实例/tile，每个实例包含自己的计算单元、TCM 和运行状态。首版一个主控 CPU 域驱动两个 NPU，之后扩展四实例；不把它混同于修改单个 NPU 内部 PE 阵列。详细设计见 [M8 多 NPU 草案](m8-multi-npu-plan.md)。
 
-### D1 复现系统与设备访问
+**架构原则**：GGML 仍使用上游 scheduler，项目 backend 对外暴露一个逻辑集群；分片、worker、依赖和归约在自有 region/runtime 层完成。计算继续使用标准 StableHLO 与现有 compiler，不新增计算 IR 方言。参考成熟的列/行张量并行、IREE device group 和 Linux buffer/fence 概念；具体 kernel API 是否适合该小型 SoC，在设计 gate 中确认。
 
-启动 Linux，运行官方 RVV 加法，追踪 host 地址、NPU 地址、TCM、CSR、boot PC、halt/reset 的对应关系。保存 guest kernel、rootfs、平台描述和模型版本。
-
-**验收**：可复现加载、执行、读取结果。D1 只表示系统基线通过，不表示自有 driver 已完成。
-
-### D2 最小 Linux platform driver
-
-先固定并验证 guest kernel 源码、config、交叉编译器、DTB 和模块加载路径，确认自有 driver 可以构建并装入该 guest。现成 Linux 镜像能启动，不代表已有匹配的驱动开发环境。
-
-1. 用设备树描述设备资源，在 probe 中映射 CSR 与受控 TCM 窗口。
-
-2. 建立单设备、单任务的字符设备接口，先采用同步提交与有上限轮询。
-
-3. 用户态 loader 解析受信测试 ELF，生成受控加载段；内核检查范围、长度、溢出和权限，不接受任意设备地址访问。
-
-4. 设计 `GET_INFO / LOAD / RUN / WAIT / RESET` 等项目 UAPI，状态转换和 ownership 明确。
-
-5. 执行 scalar 或 RVV 小程序，验证不同输入和连续多次调用。
-
-**验收**：程序通过自有 driver 执行；非法范围被拒绝；结果、错误码和执行状态可追踪。此阶段不要求 IREE FFN 已接入。
-
-MMIO 使用 Linux 的 readl/writel、memcpy_toio/memcpy_fromio 等 I/O 接口，不对 \_\_iomem 直接使用普通 memcpy。host 用户态虚拟地址、CPU 物理地址和 NPU 地址分别记录与转换，不能直接互传指针。[Linux 设备 I/O](https://docs.kernel.org/driver-api/device-io.html)
-
-### D3 完成通知与故障处理
-
-将模型的 halted/faulted 信号按平台实际能力接到 GIC，并补充设备树和中断处理；未接 IRQ 前保留有上限轮询。用 completion/wait queue 管理完成，加入 timeout、reset、busy、进程退出和失败清理。禁止复位尚未完成时重用输出内存。
-
-halted 不能单独代表任务成功。测试程序增加本次请求的完成标记，后续 IREE 路径检查对应 dispatch request 的版本、状态和返回码，防止复位状态或上一次完成被误认为本次结果。
-
-**验收**：至少一条完成通知路径和故障路径可复现；超时后先确认设备停止，再复位并验证，失败则进入 FAULTED 并拒绝后续提交。设备停止前不释放或复用相关 buffer；连续运行不会沿用旧状态。交付 v0.3 driver、用户态测试及 trace。
-
-### D4 将 IREE execution backend 接到 Linux driver
-
-先完成三个兼容性 gate，再开发 transport：
-
-| Gate | 必须确认 |
+| 子阶段 | 任务与验收 |
 | - | - |
-| ISA | compiler 发出的 scalar/RVV/VME 指令在该 Renode model 中可执行；必要时先选共同支持的 RVV 子集 |
-| 内存 | ITCM/DTCM、外部 DDR、可执行范围、32 位地址与 linker profile 一致 |
-| Dispatch ABI | ELF 加载段、CRT、entry/ordinal、dispatch state、binding 地址、local memory 和完成状态一致 |
+| A1 架构与接口契约 | 明确 1 CPU + 2/4 NPU 拓扑、每设备 CSR/IRQ/TCM/DDR 映射、buffer owner、请求 ID、reset epoch、队列和完成语义；产出 ADR、数据流图、能力矩阵与测试计划 |
+| A2 独立任务与设备生命周期 | 两个真实设备实例各自执行不同输入任务，先提交再等待；设备 ID/指令/完成证据独立。一个设备超时或复位，不得污染另一设备的状态和数据；不假设 MPACT 全局状态可多线程共享 |
+| A3 Matmul 分片 | 从输出通道 N 切分开始，广播 X、每 NPU 持有自己的权重片段并写独占输出；验证不均匀 shard、尾部、M=1/prefill、1/2/4 设备及缓存身份 |
+| A4 FFN 张量并行 | gate/up 沿 F 切分，各设备本地执行 SiLU/乘法；down 沿输入 F 切分得到部分 Y，显式归约后发布。CPU 归约基线标为 hybrid，设备归约另设 gate |
+| A5 集群系统验收 | guest 内真实模型、F32/W8A8/W4A8 profile、隔离故障、长循环、拓扑变化与 AOT/JIT 缓存；报告复制/归约字节、队列等待、每设备工作量与完成时间线 |
 
-当前 Renode CoralNPU 模型与 MPACT/IREE 执行环境有具体差异：Renode 模型固定较小的 TCM，并配置相应访问窗口；IREE 模拟路径使用额外 DDR staging。先做共同子集的小程序，再决定修改内存模型、编译 profile 或接入更新 RTL。[Renode 模型](https://github.com/renode/renode-infrastructure/blob/master/src/Emulator/Cores/RiscV/CoralNPU.cs)；[IREE staging 实现](https://github.com/google-coral/coralnpu-compiler/blob/main/runtime/sim/simulator_inline.c)
+**量化分片约束**：权重 group、packed layout 与原始全局索引对齐，不能按设备随意重设 scale。特别是 FFN down 的输入 Z 分散在各 NPU 时，若沿用 M6Q 的逐 token 行 activation scale，必须先归约全行幅值并共享 scale，再量化各片段；这部分同步和数据移动计入成本。设备数超过可合法切分的 group 数量时拒绝该方案；例如 F=172、G=64 不支持四个非空 group 对齐的 F-shard，四设备量化测试需采用独立验证的 G=32 或更大 FFN profile，不能用空 shard 充数。
 
-VMFB 始终由 host 用户态 IREE 解释；kernel driver 不解析 VMFB。Linux execution backend 处理设备 executable 和 binding，driver 负责经过校验的加载、访问与执行控制。设备 ELF 还需要符合所选 CRT 和 dispatch ABI，不能把任意 ELF 当作可互换的 IREE kernel。[dispatch ABI](https://github.com/google-coral/coralnpu-compiler/blob/main/crt/coralnpu_dispatch.h)
+**验收口径**：设计文档不能单独算集群执行通过。至少两个真实 NPU 实例执行有效 shard，1/2/4 设备结果满足预先冻结的数值契约，记录实际独立设备和 in-flight 任务；归约顺序改变时不要求与单设备逐字节相同，但不得放宽容差掩盖错误。没有可解释的并行时间线与成本数据时，只报告功能通过，不宣称加速。
 
-Linux transport 优先挂到 `coralnpu_exec_backend`，上层 GGML 与 artifact manager 保持接口稳定。先接一个编译生成的小 kernel，再接 FFN。x86 host 与 ARM host 的 runtime 需要各自构建；包含 host CPU executable 或 host-specific 特性的 VMFB 按 host target 重新编译，不能默认同一文件跨主机复用。[IREE CPU target](https://iree.dev/guides/deployment-configurations/cpu/)
-
-D4 的工作量在三个 gate 完成后估计。现有 ARM Linux demo 不证明最新 VME FFN 已能直接运行，driver 的 D2/D3 成果可以独立完成。
+**交付**：`docs/m8-multi-npu-plan.md` 的冻结版本、cluster execution-plan schema、拓扑/driver 扩展、分片 compiler 入口、每设备 runtime worker、`tests/multi_npu/` 和多设备模型报告。完整 RTL/NoC、硬件 cache coherency、P2P DMA、MoE、多机互联留待独立阶段。
 
 # 七 编译产物与缓存设计
 
@@ -536,6 +583,7 @@ D4 的工作量在三个 gate 完成后估计。现有 ARM Linux demo 不证明�
 | lowered.mlir | 需要保留的 lowering 中间结果 |
 | placement.json | host/NPU 计算分配与关键 op 对应 |
 | compile_report.json | 编译耗时、flags、pass 配置、诊断与产物身份 |
+| cluster_plan.json（M8） | 拓扑能力、shard 轴/范围、artifact 引用、依赖、归约位置/顺序与量化 scale 规则；作为执行元数据，不替代 StableHLO |
 
 设备 ELF 的提取或反汇编用于调试；正式加载仍通过受支持的 VMFB/runtime 接口。权重首版作为 runtime inputs，不重复嵌入文本 IR。
 
@@ -544,7 +592,8 @@ D4 的工作量在三个 gate 完成后估计。现有 ARM Linux demo 不证明�
 | 编译产物 | 图语义、op attributes、shape/strides/layout、dtype/precision、compiler 与 patch、target ISA/内存/host、ABI、flags | 磁盘持久缓存；跨进程复用与失效 |
 | 已加载模块 | artifact hash、runtime/device 身份与配置 | 进程内长期复用；设备重建后失效 |
 | Prepared weight | 模型/内容身份、tensor、generation、dtype、目标布局、packing 版本、device lifetime | 不同层同 shape 不得串数据 |
-| 模拟设备驻留 | execution backend、buffer 身份、可写性、有效代次 | 独立计数；不能由外层缓存命中推断 |
+| 模拟设备驻留 | execution backend、buffer 身份、可写性、有效代次；M8 另含设备与 shard 身份 | 独立计数；不能由外层缓存命中推断 |
+| 多设备执行计划（M8） | 拓扑能力、设备数、shard 轴/边界、归约和量化策略 | 设备配置变化需重建计划；可兼容的单 shard 代码仍可复用 |
 
 如果编译结果依赖权重内容，例如 embedded constant、pruning 或值相关 packing，该内容 hash 也必须进入代码缓存。首版外部权重不要求每组数值生成不同代码。activation 内容、临时 pointer 和非语义 tensor 名称不进入代码 key。
 
@@ -595,7 +644,9 @@ GGML backend 执行返回错误时，scheduler 会把错误返回上层，并不
 | Runtime/memory | 资源生命周期、不同权重、重复调用、驻留、staging、释放与内存高水位 |
 | Q1 W8A8 | INT32 点积、scale/zero point、量化与 F32 参考的两类误差、真实 NPU 整数 dispatch |
 | Q2 W4A8 | signed nibble、group tail、per-group scale、NPU 端 unpack、INT8 dot、真实权重字节数、FFN AOT/JIT、缓存失效 |
+| M7 SoC | guest 内 llama.cpp 的 CPU/NPU 对照、matmul/FFN driver 链路、UART/地址/ISA/ABI、compiler-free AOT |
 | Driver | probe、加载、执行、完成、超时、复位、错误范围和进程退出 |
+| M8 多 NPU | 实例 ID 与 reset epoch、1/2/4 shard、尾部与归约、共享 scale、复制/共享边界、故障隔离、in-flight 时间线 |
 
 先用固定输入 token 比较每一步 logits，避免一次采样差异改变后续输入。短 greedy generation 用于展示；正确性依据中间 tensor、logits、最大绝对误差和相对误差等共同判断。
 
@@ -638,7 +689,10 @@ CI 分为轻量 IR/cache 测试、小规模 MPACT 回归和较重的完整构建
 | tests/ | 算子、IR、region、模型、缓存、runtime 测试（含 tests/quant/） |
 | bench/ | 编译、数据移动、dispatch 与内存报告 |
 | scripts/ | bootstrap、smoke、AOT、JIT 与演示入口 |
-| driver_lab/ | Renode、guest、设备树、Linux driver、用户态 client |
+| driver_lab/ | M7 Renode、guest、设备树、Linux driver、用户态 client；M8 多 NPU 平台与设备实例 |
+| src/planner/cluster/（拟定） | M8 设备拓扑、shard 和归约执行计划 |
+| src/runtime/cluster/（拟定） | M8 每设备 worker、buffer 身份、提交/完成与聚合输出 |
+| tests/multi_npu/（拟定） | M8 数学分片、实际多设备、量化 scale、故障与拓扑缓存测试 |
 | patches/ | 必需的上游小补丁与适用 revision |
 | docs/ | 架构、数值契约、artifact ABI、决策记录与实验报告 |
 
@@ -656,7 +710,7 @@ CI 分为轻量 IR/cache 测试、小规模 MPACT 回归和较重的完整构建
 | crt/ | 设备启动、链接脚本、dispatch ABI |
 | Renode 的 CoralNPU.cs 和平台脚本 | ISA、TCM、CSR、IRQ、访问窗口 |
 
-优先把新逻辑放在独立 backend 和适配层。核心修改仅用于确有需要的注册、观测、分图或生命周期处理。当前 GGML 的 graph_plan 回调不应作为自动运行的编译生命周期假设；需要调整 buffer 生命周期时审查 graph_optimize/add_alloc_dep 的约束。[接口源码](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-backend-impl.h)
+新逻辑放在项目自有 backend、planner、runtime 和 driver 中；M7/M8 均保持上游 llama.cpp 未修改。平台模型或 compiler 若需要补丁，单独记录适用 revision 与验证证据。当前 GGML 的 graph_plan 回调不应作为自动运行的编译生命周期假设；需要调整 buffer 生命周期时审查 graph_optimize/add_alloc_dep 的约束。[接口源码](https://github.com/ggml-org/llama.cpp/blob/master/ggml/src/ggml-backend-impl.h)
 
 # 十一 时间预算和里程碑
 
@@ -666,29 +720,30 @@ CI 分为轻量 IR/cache 测试、小规模 MPACT 回归和较重的完整构建
 | - | - | - |
 | M0 环境与最小编译执行 | 16–32 小时 | 工具链、模型基线、MPACT 探针 |
 | M1 独立 C/C++ runtime | 16–32 小时 | matmul、tensor ABI 与数值契约 |
-| M2 GGML backend | 32–56 小时 | v0.1 小模型实际 offload |
+| M2 GGML backend | 32–56 小时 | F32 小模型实际 offload |
 | M3 FFN 与 StableHLO | 32–56 小时（原估算，待集成后复核） | 合法 region、标准 typed IR、verifier、CPU reference evaluator |
 | M4 region AOT 与 ABI | 24–40 小时 | 可独立重载的 FFN artifact |
 | M5 JIT 与 IR passes | 32–56 小时 | 缓存、specialization、两项 pass |
 | M6 权重 内存与调度 | 40–72 小时 | FFN 权重免回读、按预算跨 token 驻留、buffer pool 和调度报告 |
+| M7 D1 | 8–16 小时 | Renode/guest 单设备基线与能力差距清单 |
+| M7 D2 | D1–D2 累计 32–64 小时 | 最小 platform driver 与小程序 |
+| M7 D3 | D1–D3 累计 64–120 小时 | 完成通知、故障处理和设备重建 |
+| M7 D4 | ISA/内存/ABI gate 后单独估算 | IREE Linux transport 与编译 kernel/FFN 接通 |
+| M7 D5 | D4 方案固定后单独估算 | guest llama.cpp F32 模型闭环；M7 完成后可考虑 v0.1.0 |
 | M6Q Q1 W8A8 | 20–36 小时 | 原生 INT8 路径和正确的 INT32/scale 数值参考 |
 | M6Q Q2a 格式与 reference | 16–28 小时 | packed W4 字节格式、group scales 和 host golden |
 | M6Q Q2b 设备端 unpack | 40–80 小时 | 真实 NPU packed INT4→INT8 dot 路径 |
-| M6Q Q2c 集成与验证 | 20–40 小时 | W4A8 FFN、AOT/JIT、传输与误差报告，发布 v0.2 |
-| M7 D1 | 8–16 小时 | Renode 系统基线 |
-| M7 D2 | 累计 32–64 小时 | 最小 platform driver 与小程序 |
-| M7 D3 | 累计 64–120 小时 | 完成通知、故障处理和 v0.3 |
-| M7 D4 | gate 后单独估算 | IREE 与 Linux driver 接通 |
+| M6Q Q2c 集成与验证 | 20–40 小时，SoC 追加项另估 | W4A8 FFN、AOT/JIT、传输与误差；M7 平台回归 |
+| M8 A1 架构设计 | 暂估 16–24 小时 | 冻结拓扑、队列、内存、分片、归约和验证契约 |
+| M8 A2–A5 | A1 与 M7 设备能力确认后逐项估算 | 2/4 NPU 功能原型、分片模型、故障与性能报告 |
 
-v0.1 累计 64–120 小时，按每周 10–12 小时约 6–12 周；预留 25% 调试余量后约 7–15 周。
+M0–M6 的历史软件估算为 192–344 小时，不再把它称为某个 release 的完成时间。它们已验收，后续只为必要回归和缺陷修复分配时间。历史实际耗时与原估算分别保留。
 
-原 v0.2（未含量化）累计 192–344 小时；新增必做 M6Q 为 96–184 小时，因此 **含 W4A8 的 v0.2 核心累计 288–528 小时**。加 25% 版本与调试余量后约 360–660 小时，按每周 10–12 小时约 30–66 周。M6 中可写中间值驻留若涉及较大 HAL 内存模型改造，以及 Q2b 中为缺失的整数 lowering/ISA 实现补丁，若超出小范围修复，则在 M0/Q1 gate 后单列风险工时；不得以 host unpack 代替设备端完成验收。
+从当前节点开始，按 **M7 → M6Q → M8** 投入。M7 的 D1/D2/D3 为累计目标，不能相加；D4/D5 依赖 ISA、内存模型、CRT 和 guest 工具链差距，因此在 gate 前不给出虚假的完整 SoC 截止日期。driver 预算假设 guest kernel 与设备树可重建，首次建立环境和平台模型排错单独记录。
 
-driver 工时单独追加。D1/D2/D3 为累计目标，不相加；D4 若需要 ISA 模拟器扩展、外部内存建模或 RTL 联合仿真，应作为新的里程碑。
+M6Q 原软件预算 96–184 小时保持不变；新增 SoC 量化回归与模型修复需在 M7 后重估。M8 先批准可审查的架构设计，再按每个可运行子 gate 估算实现；不预先承诺多 NPU 线性加速。各阶段按实际风险预留约 25% 调试余量，不把未知的 D4/D5/A2–A5 计作零工时。
 
-driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D1 后重新评估。首次建立内核构建环境、额外学习和平台模型故障排查的时间单独记录。
-
-前 24–40 小时的优先目标是：自己的矩阵输入通过独立 C/C++ runtime，真实进入 Coral 模拟器并返回正确结果。没有通过这一 gate 时，先解决最小链路，不同时展开 FFN、JIT 和 driver 的全部实现。
+当前下一次工作从 M7 的可重现单 NPU Linux/UART/demo 与能力差距清单开始；量化和多 NPU 的代码实现按新顺序推进。
 
 # 十二 主要风险和应对
 
@@ -709,9 +764,16 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 | W4 group scales 合并错误 | group-wise INT32 partial + 单独 scale；随机、尾部、负 nibble、非方阵逐项测 |
 | host unpack 被误认成 Q2 设备执行 | host 路径独立标记 baseline；NPU 读 packed bytes 的指令和 dispatch 为强制 gate |
 | W4 packed 数据未减少真实传输 | 量化格式字节数、HAL staging、模拟设备读取分别统计，不能仅凭磁盘文件大小下结论 |
-| 项目范围持续扩大 | 保留 v0.1 独立交付；W4A8 为 v0.2 必做，原生 INT4 RTL、GGUF Q4_K 直接导入、attention、DMA overlap 和全系统推理仍单独立项 |
+| 项目范围持续扩大 | M7 F32 SoC、M6Q 量化、M8 多 NPU 分别验收；原生 INT4 RTL、GGUF Q4_K 直接导入、attention 与真实 DMA overlap 仍独立立项 |
+| SoC demo 被误当成完整推理 | D5 明确要求 guest 内 llama.cpp、driver 路径和真实 matmul/FFN NPU 执行 |
+| 多实例没有真正分担计算 | 逐设备 CSR/请求/指令证据与 shard 身份，记录提交/完成时间线和串行对照 |
+| 多 NPU 拷贝/归约成本抵消计算收益 | 从 N/F 分片建立成本账本，分别报告广播、局部计算、聚合、等待与 CPU 占用 |
+| 量化 shard 改变全局 scale 语义 | 保留全局 group 索引；逐行 scale 需要跨设备归约时显式同步并计费 |
+| 单设备复位污染共享任务 | per-device epoch、独占输出、fan-in 失败不发布结果；设备停止确认后再回收 |
 
-# 十三 第一轮工作安排
+# 十三 第一轮工作安排（M0–M2 历史顺序）
+
+以下保留项目最初的工作安排；当前下一步以 M7 首个工作项为准。
 
 **第一次工作时段**：创建仓库，选 compiler revision，记录配套依赖和构建方式；下载并校验 stories260K F32，保存 CPU baseline。
 
@@ -759,7 +821,15 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 
 - [ ] strict 模式不会以静默 host 数值计算伪装完整 NPU 执行。
 
-- [ ] Linux driver 完成级别与 IREE 系统接通状态分别说明。
+- [ ] M7 D1–D5 全部通过；guest 内 llama.cpp 的 matmul 与完整 FFN 经自有 Linux driver 执行。
+
+- [ ] M6Q 在 M7 SoC profile 上完成量化 matmul/FFN 回归，记录整数能力与 packed 传输。
+
+- [ ] M8 架构契约冻结；一个主控 CPU 驱动 2/4 个独立 NPU 实例。
+
+- [ ] M8 shard、归约与全局量化 scale 正确，拓扑变化和单设备故障不会串数据。
+
+- [ ] M8 的实际工作分担、通信字节、CPU 成本和完成时间线可审查；功能通过与性能收益分开报告。
 
 - [ ] 模拟时间、指令计数与真实硬件性能的含义明确。
 
@@ -770,10 +840,10 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 | 方向 | 可独立展示的成果 |
 | - | - |
 | 编译器 | 针对实际 FFN 的 DTCM tiling 或 RVV/VME 路径改进，保留优化前后 IR 与设备代码 |
-| Runtime | 受限 region 的可写中间值驻留、多次 dispatch 的内存生命周期和回读减少 |
-| 系统 | Renode 内存模型与 IREE ABI 对齐，C++ backend 经 Linux driver 执行 |
+| Runtime | 在 M6 已验收的同步驻留之上研究跨 region 生命周期、异步同步与更精确的读写访问契约 |
+| 系统 | 在 M7 单设备与 M8 多设备基础上研究隔离、IOMMU/P2P 或硬件一致性模型 |
 | RTL | 一个小 kernel 的 MPACT 与 Verilator 对照，解释功能与周期观测差异 |
 | 数值与格式 | 在已完成的自定义 W4A8 之外，再实现 GGUF Q4_0/Q4_K 的直接导入、BF16 profile 或更复杂的 zero point/group 策略 |
-| ISA/RTL | 原生 INT4 MAC 的指令、执行单元、LLVM lowering 与模拟器扩展（不属于 v0.2 Q2） |
+| ISA/RTL | 原生 INT4 MAC 的指令、执行单元、LLVM lowering 与模拟器扩展（不属于 M6Q Q2） |
 
 后续真实硬件接入复用上层 region、artifact 和 runtime 契约，替换平台执行实现，并重新验证 target、内存一致性、缓存维护、地址转换和中断。具体硬件的 SoC 接口由实现方决定，不能在模拟器阶段预设所有设备具有同一套 driver ABI。

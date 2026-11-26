@@ -28,6 +28,25 @@ is reserved for SoC integration; completing M2 does not constitute that release.
 [Repository layout](#repository-layout) · [Development](#development) ·
 [Project plan](docs/project-plan.md) · [M3 contracts](docs/m3-contracts.md)
 
+## Roadmap
+
+The next implementation order is **M7 → M6Q → M8**; M6 is accepted.
+M6Q retains its historical identifier so existing reports and branches remain valid.
+
+1. **M7 — single-NPU SoC:** run llama.cpp inside an ARM Linux guest, through the
+   project driver and IREE Linux transport, covering matmul and complete FFNs.
+   Linux boot and a driver demo are intermediate gates; full guest inference
+   is required before considering the first v0.1.0 release.
+2. **M6Q — quantization:** add W8A8, then packed W4A8 with device-side unpack,
+   and validate the profiles through the accepted SoC path.
+3. **M8 — one CPU, multiple NPUs:** design and validate a two-instance cluster,
+   then four instances, with per-device ownership, matrix/FFN sharding,
+   explicit reduction and fault handling. See the
+   [multi-NPU proposal](docs/m8-multi-npu-plan.md).
+
+These are planned capabilities. The [project plan](docs/project-plan.md) defines
+their execution order, dependencies and acceptance gates.
+
 ## Features
 
 - **GGML integration:** an out-of-tree Coral backend for supported, contiguous
