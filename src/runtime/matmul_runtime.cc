@@ -4,6 +4,7 @@
 #include "memory_trace.h"
 #include "iree/hal/utils/caching_allocator.h"
 #include "weight_readback_backend.h"
+#include "intermediate_residency.h"
 #include "artifacts/ffn_artifact.h"
 
 #include <array>
@@ -215,6 +216,8 @@ struct DeviceState {
     ProactorPool pool;
     Allocator heap_allocator;
     Allocator cached_allocator;
+    Allocator intermediate_allocator;
+    std::shared_ptr<IntermediateResidency> intermediates;
     Loader rejecting_host_loader;
     Frontier frontier;
     DeviceGroup group;
@@ -318,6 +321,13 @@ struct DeviceState {
                 "create bounded-count HAL buffer cache");
         }
         auto *execution_allocator = cached_allocator.get() ? cached_allocator.get() : heap_allocator.get();
+        if (options.intermediate_residency_budget_bytes) {
+            intermediates = std::make_shared<IntermediateResidency>(
+                counters, options.intermediate_residency_budget_bytes);
+            *intermediate_allocator.put() =
+                CreateIntermediateAllocator(execution_allocator, intermediates);
+            execution_allocator = intermediate_allocator.get();
+        }
         // Explicit host inputs/weights still use heap_allocator in Upload.
         // Only VM-owned allocation requests pass through the optional cache.
 
@@ -370,7 +380,7 @@ struct DeviceState {
         auto backend = iree_hal_coralnpu_simulator_backend_make(
             coralnpu_simulator_mpact_create, IREE_SV("mpact"));
         if (options.skip_ffn_weight_readback) {
-            readback_backend = std::make_unique<WeightReadbackBackend>(counters, options);
+            readback_backend = std::make_unique<WeightReadbackBackend>(counters, options, intermediates);
             backend = readback_backend->Make();
         }
         Check(iree_hal_coralnpu_device_create(IREE_SV("coralnpu"), &coral_params, &create_params,
@@ -528,7 +538,8 @@ void TensorBinding::Validate(std::size_t expected_rows, std::size_t expected_col
 
 DeviceContext::DeviceContext(DeviceOptions options)
     : state_(std::make_shared<detail::DeviceState>(options)) {
-    if (options.weight_residency_budget_bytes && !options.skip_ffn_weight_readback)
+    if ((options.weight_residency_budget_bytes || options.intermediate_residency_budget_bytes) &&
+        !options.skip_ffn_weight_readback)
         throw std::invalid_argument("weight residency requires immutable FFN readback skipping");
     state_->Initialize();
 }
@@ -592,6 +603,9 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
               iree_make_const_byte_span(bytecode.data(), bytecode.size()),
               iree_allocator_null(), allocator, module.put()),
           "load VMFB");
+    if (owner.intermediates && arity == 4) {
+        Check(ValidateIntermediateImports(module.get()), "validate FFN intermediate coherence");
+    }
     Check(iree_vm_module_lookup_function_by_name(
               module.get(), IREE_VM_FUNCTION_LINKAGE_EXPORT,
               iree_make_cstring_view(entry.c_str()), &function),
@@ -713,6 +727,10 @@ TensorResult detail::ModuleState::Invoke() {
         throw std::runtime_error("output violates the F32 [M,N] tensor ABI");
     }
     trace.Output(output);
+    if (owner.readback_backend)
+        Check(owner.readback_backend->SynchronizeOutput(
+            iree_hal_buffer_view_buffer(output), result.size() * sizeof(float)),
+            "synchronize resident FFN output");
     // Both HAL devices use the shared host-visible heap in M1. This copy
     // measures HAL -> caller traffic, not the simulator's internal staging.
     Check(iree_hal_device_transfer_d2h(

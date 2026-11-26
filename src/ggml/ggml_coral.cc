@@ -149,6 +149,16 @@ void Accumulate(const RuntimeStats &before, const RuntimeStats &after) {
     sum.ffn_weight_upload_bytes_saved += after.ffn_weight_upload_bytes_saved - before.ffn_weight_upload_bytes_saved;
     sum.weight_residency_evictions += after.weight_residency_evictions - before.weight_residency_evictions;
     sum.weight_residency_invalidations += after.weight_residency_invalidations - before.weight_residency_invalidations;
+    sum.intermediate_scopes += after.intermediate_scopes - before.intermediate_scopes;
+    sum.intermediate_allocations_admitted += after.intermediate_allocations_admitted - before.intermediate_allocations_admitted;
+    sum.intermediate_budget_misses += after.intermediate_budget_misses - before.intermediate_budget_misses;
+    sum.intermediate_upload_bytes += after.intermediate_upload_bytes - before.intermediate_upload_bytes;
+    sum.intermediate_upload_bytes_saved += after.intermediate_upload_bytes_saved - before.intermediate_upload_bytes_saved;
+    sum.intermediate_readback_bytes_deferred += after.intermediate_readback_bytes_deferred - before.intermediate_readback_bytes_deferred;
+    sum.intermediate_output_sync_bytes += after.intermediate_output_sync_bytes - before.intermediate_output_sync_bytes;
+    sum.intermediate_resident_bytes = after.intermediate_resident_bytes;
+    sum.intermediate_resident_peak_bytes = std::max(sum.intermediate_resident_peak_bytes,
+                                                   after.intermediate_resident_peak_bytes);
     sum.weight_resident_bytes = after.weight_resident_bytes;
     sum.weight_resident_peak_bytes = std::max(sum.weight_resident_peak_bytes,
                                              after.weight_resident_peak_bytes);

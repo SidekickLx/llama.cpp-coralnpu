@@ -6,7 +6,7 @@
 namespace coral::runtime::detail {
 struct ResidencyBindingPlan {
     std::array<std::uint32_t, IREE_HAL_EXECUTABLE_MAX_BINDING_COUNT> addresses{};
-    std::array<bool, IREE_HAL_EXECUTABLE_MAX_BINDING_COUNT> upload{};
+    std::array<bool, IREE_HAL_EXECUTABLE_MAX_BINDING_COUNT> upload{}, defer_readback{};
     std::uint64_t hits = 0, saved_bytes = 0;
 };
 
@@ -51,5 +51,6 @@ iree_status_t IssueResidentDispatch(coralnpu_simulator_t *sim, iree_const_byte_s
                                     iree_host_size_t local_size,
                                     const iree_hal_coralnpu_run_hooks_t *hooks,
                                     WeightResidency &residency, std::uint64_t identity,
-                                    std::uint32_t layout, const std::array<WeightSpan, 3> &weights);
+                                    std::uint32_t layout, const std::array<WeightSpan, 3> &weights,
+                                    IntermediateResidency *intermediates);
 } // namespace coral::runtime::detail

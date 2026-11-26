@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "iree/hal/buffer.h"
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -12,6 +13,8 @@ struct WeightSpan {
     const void *data = nullptr;
     std::size_t bytes = 0;
 };
+class IntermediateResidency;
+
 struct ReadbackPlan {
     std::uint64_t bindings = 0;
     std::uint64_t bytes = 0;
@@ -30,7 +33,8 @@ iree_status_t ValidateWeightReadbacks(
 // to one host thread. No diagnostic link wrappers are needed for the policy.
 class WeightReadbackBackend {
   public:
-    WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options);
+    WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options,
+                          std::shared_ptr<IntermediateResidency> intermediates = {});
     ~WeightReadbackBackend();
     WeightReadbackBackend(const WeightReadbackBackend &) = delete;
     WeightReadbackBackend &operator=(const WeightReadbackBackend &) = delete;
@@ -41,12 +45,14 @@ class WeightReadbackBackend {
     void BeginFFN(const std::array<WeightSpan, 3> &weights,
                   std::uint64_t identity, std::uint32_t layout);
     void EndFFN() noexcept;
+    iree_status_t SynchronizeOutput(iree_hal_buffer_t *buffer, std::size_t bytes);
   private:
     static iree_status_t Dispatch(
         void *self, iree_const_byte_span_t image,
         const iree_hal_executable_dispatch_state_v0_t *state, const bool *writable,
         iree_host_size_t ordinal, iree_host_size_t local_memory,
         const iree_hal_coralnpu_run_hooks_t *hooks);
+    std::shared_ptr<IntermediateResidency> intermediates_;
     RuntimeStats &stats_;
     DeviceOptions options_;
     std::unique_ptr<WeightResidency> residency_;

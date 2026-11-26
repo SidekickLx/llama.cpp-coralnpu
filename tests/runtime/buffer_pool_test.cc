@@ -86,6 +86,7 @@ void CheckRuntime(const FFNRunnerOptions &options) {
     settings.hal_buffer_cache = true;
     settings.skip_ffn_weight_readback = options.skip_weight_readback;
     settings.weight_residency_budget_bytes = options.weight_budget;
+    settings.intermediate_residency_budget_bytes = options.intermediate_budget;
     auto pooled = std::make_unique<DeviceContext>(settings);
     DeviceContext reference;
     std::vector<TensorResult> held;

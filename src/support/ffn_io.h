@@ -22,7 +22,7 @@ struct FFNRunnerOptions {
     std::size_t repeat = 3;
     std::size_t recreate = 1;
     bool skip_weight_readback = false;
-    std::size_t weight_budget = 0, host_pool_bytes = 0;
+    std::size_t weight_budget = 0, host_pool_bytes = 0, intermediate_budget = 0;
     bool hal_cache = false;
     std::string residency_policy = "pin-first";
     bool help = false;

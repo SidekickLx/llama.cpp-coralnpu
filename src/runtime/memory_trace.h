@@ -14,6 +14,8 @@ void Residency(const char *reason, std::uint64_t owner, std::uint64_t identity, 
                std::uint64_t peak, std::uint64_t budget) noexcept;
 bool Enabled() noexcept;
 void Event(const char *kind, std::size_t bytes) noexcept;
+void BeginOutputSync(const void *data, std::size_t bytes) noexcept;
+void EndOutputSync() noexcept;
 void Device(const void *identity) noexcept;
 void Label(const char *name, std::size_t length) noexcept;
 class Call {
@@ -32,6 +34,8 @@ inline void Residency(const char *, std::uint64_t, std::uint64_t, std::uint64_t,
                       std::uint64_t, std::uint64_t) noexcept {}
 inline bool Enabled() noexcept { return false; }
 inline void Event(const char *, std::size_t) noexcept {}
+inline void BeginOutputSync(const void *, std::size_t) noexcept {}
+inline void EndOutputSync() noexcept {}
 inline void Device(const void *) noexcept {}
 inline void Label(const char *, std::size_t) noexcept {}
 class Call {

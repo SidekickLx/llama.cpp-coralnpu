@@ -286,19 +286,21 @@ int main(int argc, char **argv) {
         adapter::Options options;
         options.artifact_directory = argv[2];
         if (argc >= 4) {
-            if (std::string(argv[3]) == "--skip-weight-readback" ||
-                std::string(argv[3]) == "--resident-weights" ||
-                std::string(argv[3]) == "--buffer-pools") {
+            const std::string option = argv[3];
+            const bool intermediates = option == "--resident-intermediates";
+            const bool pools = option == "--buffer-pools" || intermediates;
+            const bool weights = option == "--resident-weights" || pools;
+            if (option == "--skip-weight-readback" || weights) {
                 options.device_options.skip_ffn_weight_readback = true;
-                if (std::string(argv[3]) == "--resident-weights" ||
-                    std::string(argv[3]) == "--buffer-pools")
-                    options.device_options.weight_residency_budget_bytes = 132096;
-                if (std::string(argv[3]) == "--buffer-pools") {
+                if (weights) options.device_options.weight_residency_budget_bytes = 132096;
+                if (pools) {
                     options.device_options.host_buffer_pool_bytes = 8192;
                     options.device_options.hal_buffer_cache = true;
                 }
+                if (intermediates)
+                    options.device_options.intermediate_residency_budget_bytes = 262144;
             } else {
-                options.jit_configuration = argv[3];
+                options.jit_configuration = option;
             }
         }
         if (argc == 5) options.placement_policy = argv[4];

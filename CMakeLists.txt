@@ -68,7 +68,8 @@ add_subdirectory(src/artifacts)
 
 add_library(coral_m1_runtime STATIC
     src/runtime/matmul_runtime.cc src/runtime/weight_readback_backend.cc
-    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc src/runtime/host_buffer_pool.cc)
+    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc src/runtime/host_buffer_pool.cc
+    src/runtime/intermediate_residency.cc src/runtime/intermediate_allocator.cc)
 target_include_directories(coral_m1_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(coral_m1_runtime PRIVATE
     coral_ffn_artifact
@@ -125,6 +126,11 @@ endif()
 # Configuration never exports, compiles or executes a test artifact.
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(coral-intermediate-residency-test tests/runtime/intermediate_residency_test.cc)
+    target_link_libraries(coral-intermediate-residency-test PRIVATE coral_m1_runtime
+        iree::modules::hal iree::vm::bytecode::module coralnpu_runtime::sim::simulation)
+    target_compile_options(coral-intermediate-residency-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_intermediate_residency COMMAND coral-intermediate-residency-test)
     add_executable(coral-buffer-pool-test tests/runtime/buffer_pool_test.cc)
     target_link_libraries(coral-buffer-pool-test PRIVATE coral_m1_runtime coral_ffn_io)
     target_compile_options(coral-buffer-pool-test PRIVATE -Wall -Wextra -fexceptions)

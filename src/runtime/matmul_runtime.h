@@ -64,6 +64,11 @@ struct RuntimeStats {
     std::uint64_t ffn_weight_uploads_avoided = 0, ffn_weight_upload_bytes_saved = 0;
     std::uint64_t weight_resident_bytes = 0, weight_resident_peak_bytes = 0;
     std::uint64_t weight_residency_evictions = 0, weight_residency_invalidations = 0;
+    std::uint64_t intermediate_scopes = 0, intermediate_allocations_admitted = 0;
+    std::uint64_t intermediate_budget_misses = 0;
+    std::uint64_t intermediate_resident_bytes = 0, intermediate_resident_peak_bytes = 0;
+    std::uint64_t intermediate_upload_bytes = 0, intermediate_upload_bytes_saved = 0;
+    std::uint64_t intermediate_readback_bytes_deferred = 0, intermediate_output_sync_bytes = 0;
     HostPoolStats host_pool;
     double module_load_ms = 0.0;
     double invoke_ms = 0.0;
@@ -90,6 +95,9 @@ struct DeviceOptions {
     // HAL uses a 1 MiB trimming target / 64 free buffers, not a hard byte cap.
     std::size_t host_buffer_pool_bytes = 0;
     bool hal_buffer_cache = false;
+    // Invocation-scoped VM intermediate DDR. Zero disables it; rounded down to
+    // 64 bytes, at most 128 MiB. Requires skip_ffn_weight_readback.
+    std::size_t intermediate_residency_budget_bytes = 0;
 };
 
 // Shared ownership keeps devices alive while a module or weight uses them.

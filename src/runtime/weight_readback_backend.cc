@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "weight_readback_backend.h"
 #include "weight_residency.h"
+#include "intermediate_residency.h"
 #include "runtime/sim/simulator_inline.h"
 #include <limits>
 #include <stdexcept>
@@ -93,12 +94,20 @@ iree_status_t ValidateWeightReadbacks(
     return iree_ok_status();
 }
 
-WeightReadbackBackend::WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options)
-    : stats_(stats), options_(options),
+WeightReadbackBackend::WeightReadbackBackend(RuntimeStats &stats, DeviceOptions options,
+    std::shared_ptr<IntermediateResidency> intermediates)
+    : intermediates_(std::move(intermediates)), stats_(stats), options_(options),
       residency_(std::make_unique<WeightResidency>(stats, options)) {}
 std::uint64_t WeightReadbackBackend::NewIdentity() { return residency_->NewIdentity(); }
 void WeightReadbackBackend::Release(std::uint64_t identity) noexcept { residency_->Release(identity); }
-void WeightReadbackBackend::Invalidate() noexcept { residency_->Clear(); }
+void WeightReadbackBackend::Invalidate() noexcept {
+    residency_->Clear();
+    if (intermediates_) intermediates_->End();
+}
+iree_status_t WeightReadbackBackend::SynchronizeOutput(iree_hal_buffer_t *buffer, std::size_t bytes) {
+    if (!intermediates_) return iree_ok_status();
+    return intermediates_->SynchronizeOutput(simulator_, buffer, bytes);
+}
 WeightReadbackBackend::~WeightReadbackBackend() {
     residency_->Clear();
     if (simulator_) {
@@ -116,12 +125,14 @@ iree_hal_coralnpu_exec_backend_t WeightReadbackBackend::Make() {
 void WeightReadbackBackend::BeginFFN(const std::array<WeightSpan, 3> &weights,
                                       std::uint64_t identity, std::uint32_t layout) {
     if (active_) throw std::logic_error("nested FFN weight policy scope");
+    if (intermediates_) intermediates_->Begin();
     weights_ = weights;
     identity_ = identity;
     layout_ = layout;
     active_ = true;
 }
 void WeightReadbackBackend::EndFFN() noexcept {
+    if (intermediates_) intermediates_->End();
     weights_ = {};
     identity_ = 0;
     active_ = false;
@@ -147,14 +158,14 @@ iree_status_t WeightReadbackBackend::Dispatch(
         }
     }
     iree_status_t status;
-    if (backend.options_.weight_residency_budget_bytes) {
+    if (backend.options_.weight_residency_budget_bytes || backend.intermediates_) {
 #ifdef CORAL_MEMORY_TRACE
         memory::BeginDispatch(backend.simulator_, state, writable, ordinal);
 #endif
         try {
             status = IssueResidentDispatch(backend.simulator_, image, state, writable, ordinal,
                 local_memory, hooks, *backend.residency_, backend.identity_, backend.layout_,
-                backend.weights_);
+                backend.weights_, backend.intermediates_.get());
         } catch (const std::exception &error) {
             status = iree_make_status(IREE_STATUS_RESOURCE_EXHAUSTED, "%s", error.what());
         } catch (...) {

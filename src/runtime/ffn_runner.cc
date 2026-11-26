@@ -28,6 +28,15 @@ JSON Stats(const RuntimeStats &s) {
             {"weight_resident_peak_bytes", s.weight_resident_peak_bytes},
             {"weight_residency_evictions", s.weight_residency_evictions},
             {"weight_residency_invalidations", s.weight_residency_invalidations},
+            {"intermediate_scopes", s.intermediate_scopes},
+            {"intermediate_allocations_admitted", s.intermediate_allocations_admitted},
+            {"intermediate_budget_misses", s.intermediate_budget_misses},
+            {"intermediate_upload_bytes", s.intermediate_upload_bytes},
+            {"intermediate_upload_bytes_saved", s.intermediate_upload_bytes_saved},
+            {"intermediate_readback_bytes_deferred", s.intermediate_readback_bytes_deferred},
+            {"intermediate_output_sync_bytes", s.intermediate_output_sync_bytes},
+            {"intermediate_resident_bytes", s.intermediate_resident_bytes},
+            {"intermediate_resident_peak_bytes", s.intermediate_resident_peak_bytes},
             {"host_pool_requests", s.host_pool.requests},
             {"host_pool_allocations", s.host_pool.allocations},
             {"host_pool_reuses", s.host_pool.reuses},
@@ -50,6 +59,7 @@ int Run(int argc, char **argv) {
                      "                 [--weight-layout native|transposed] [--capacity-m B]\n"
                      "                 [--ffn-weight-readback keep|skip]\n"
                      "                 [--weight-residency-bytes N] [--weight-residency-policy pin-first|lru]\n"
+                     "                 [--intermediate-residency-bytes N]\n"
                      "                 [--host-buffer-pool-bytes N] [--hal-buffer-cache off|on]\n"
                      "Inputs: positional M3 F32 tensor JSON (X, gate, up, down).\n"
                      "All cases must share an exact profile. Each gets independent weights.\n"
@@ -85,6 +95,7 @@ int Run(int argc, char **argv) {
             WeightResidencyPolicy::LRU : WeightResidencyPolicy::PinFirst;
         device_options.host_buffer_pool_bytes = options.host_pool_bytes;
         device_options.hal_buffer_cache = options.hal_cache;
+        device_options.intermediate_residency_budget_bytes = options.intermediate_budget;
         DeviceContext device(device_options);
         const double device_ms = Milliseconds(start);
         start = Clock::now();
@@ -143,6 +154,7 @@ int Run(int argc, char **argv) {
                 {"abi", coral::contracts::FFNAbi(spec)}, {"capacity_m", spec.shape.m},
                 {"shape", {shape.m, shape.d, shape.f}}, {"repeat", options.repeat},
                 {"weight_readback", options.skip_weight_readback ? "skip" : "keep"},
+                {"intermediate_residency_budget_bytes", options.intermediate_budget},
                 {"weight_residency_budget_bytes", options.weight_budget},
                 {"weight_residency_policy", options.residency_policy},
                 {"host_buffer_pool_bytes", options.host_pool_bytes}, {"hal_buffer_cache", options.hal_cache},

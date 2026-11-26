@@ -39,7 +39,7 @@ struct Arguments {
     std::string observation = "nodes";
     std::string ffn = "auto";
     std::string ffn_weight_readback = "keep";
-    std::size_t weight_budget = 0, host_pool_bytes = 0;
+    std::size_t weight_budget = 0, host_pool_bytes = 0, intermediate_budget = 0;
     std::string hal_cache = "off";
     std::string residency_policy = "pin-first";
     fs::path jit_config;
@@ -54,6 +54,7 @@ void Usage() {
         << "  --observation nodes|backend   Backend mode omits evaluation callbacks.\n"
         << "  --ffn auto|off   Use optional ffn.tsv regions or retain member execution.\n"
         << "  --ffn-weight-readback keep|skip   Skip only immutable FFN weight readback.\n"
+        << "  --intermediate-residency-bytes N   FFN intermediate DDR budget, default 0.\n"
         << "  --weight-residency-bytes N   DDR budget, default 0; requires readback skip.\n"
         << "  --weight-residency-policy pin-first|lru   Default pin-first.\n"
         << "  --host-buffer-pool-bytes N   Host idle-vector limit, default 0.\n"
@@ -92,6 +93,11 @@ Arguments Parse(int argc, char **argv) {
             args.ffn = value;
         } else if (key == "--ffn-weight-readback") {
             args.ffn_weight_readback = value;
+        } else if (key == "--intermediate-residency-bytes") {
+            const auto result = std::from_chars(value.data(), value.data() + value.size(), args.intermediate_budget);
+            if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
+                args.intermediate_budget > (128u << 20))
+                throw std::invalid_argument("intermediate budget must be 0..134217728 bytes");
         } else if (key == "--weight-residency-bytes") {
             const auto result = std::from_chars(value.data(), value.data() + value.size(), args.weight_budget);
             if (result.ec != std::errc{} || result.ptr != value.data() + value.size() ||
@@ -140,8 +146,8 @@ Arguments Parse(int argc, char **argv) {
         throw std::invalid_argument("HAL buffer cache must be off or on");
     if ((args.host_pool_bytes || args.hal_cache == "on") && args.mode != "coral")
         throw std::invalid_argument("buffer pools require Coral mode");
-    if (args.weight_budget && args.ffn_weight_readback != "skip")
-        throw std::invalid_argument("weight residency requires --ffn-weight-readback skip");
+    if ((args.weight_budget || args.intermediate_budget) && args.ffn_weight_readback != "skip")
+        throw std::invalid_argument("residency requires --ffn-weight-readback skip");
     if (args.residency_policy != "pin-first" && args.residency_policy != "lru")
         throw std::invalid_argument("weight residency policy must be pin-first or lru");
     if (args.ffn != "auto" && args.ffn != "off") {
@@ -289,6 +295,15 @@ void WriteStats(std::ostream &out, const adapter::Stats &after, const adapter::S
         << ",\"ffn_weight_upload_bytes_saved\":" << a.ffn_weight_upload_bytes_saved - b.ffn_weight_upload_bytes_saved
         << ",\"weight_residency_evictions\":" << a.weight_residency_evictions - b.weight_residency_evictions
         << ",\"weight_residency_invalidations\":" << a.weight_residency_invalidations - b.weight_residency_invalidations
+        << ",\"intermediate_scopes\":" << a.intermediate_scopes - b.intermediate_scopes
+        << ",\"intermediate_allocations_admitted\":" << a.intermediate_allocations_admitted - b.intermediate_allocations_admitted
+        << ",\"intermediate_budget_misses\":" << a.intermediate_budget_misses - b.intermediate_budget_misses
+        << ",\"intermediate_upload_bytes\":" << a.intermediate_upload_bytes - b.intermediate_upload_bytes
+        << ",\"intermediate_upload_bytes_saved\":" << a.intermediate_upload_bytes_saved - b.intermediate_upload_bytes_saved
+        << ",\"intermediate_readback_bytes_deferred\":" << a.intermediate_readback_bytes_deferred - b.intermediate_readback_bytes_deferred
+        << ",\"intermediate_output_sync_bytes\":" << a.intermediate_output_sync_bytes - b.intermediate_output_sync_bytes
+        << ",\"intermediate_resident_bytes\":" << a.intermediate_resident_bytes
+        << ",\"intermediate_resident_peak_bytes\":" << a.intermediate_resident_peak_bytes
         << ",\"weight_resident_bytes\":" << a.weight_resident_bytes
         << ",\"weight_resident_peak_bytes\":" << a.weight_resident_peak_bytes
         << ",\"host_pool_requests\":" << a.host_pool.requests - b.host_pool.requests
@@ -621,6 +636,7 @@ void Run(const Arguments &args) {
         options.device_options.weight_residency_budget_bytes = args.weight_budget;
         options.device_options.host_buffer_pool_bytes = args.host_pool_bytes;
         options.device_options.hal_buffer_cache = args.hal_cache == "on";
+        options.device_options.intermediate_residency_budget_bytes = args.intermediate_budget;
         options.device_options.weight_residency_policy = args.residency_policy == "lru" ?
             coral::runtime::WeightResidencyPolicy::LRU : coral::runtime::WeightResidencyPolicy::PinFirst;
         options.trace = Trace::OnCoral;
@@ -752,6 +768,7 @@ void Run(const Arguments &args) {
             << ",\"placement_enabled\":" << (args.placement_policy.empty() ? "false" : "true")
             << ",\"ffn\":" << JsonString(args.ffn)
             << ",\"ffn_weight_readback\":" << JsonString(args.ffn_weight_readback)
+            << ",\"intermediate_residency_budget_bytes\":" << args.intermediate_budget
             << ",\"weight_residency_budget_bytes\":" << args.weight_budget
             << ",\"weight_residency_policy\":" << JsonString(args.residency_policy)
             << ",\"host_buffer_pool_bytes\":" << args.host_pool_bytes

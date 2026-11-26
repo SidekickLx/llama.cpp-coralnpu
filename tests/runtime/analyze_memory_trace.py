@@ -23,6 +23,7 @@ def analyze(path):
             and rows[-1]["event"] == "end", "incomplete memory trace")
     require([r["seq"] for r in rows] == list(range(1, len(rows) + 1)), "missing/reordered events")
     calls, dispatches, live = {}, {}, {}
+    output_sync = None
     host, transfers = Counter(), Counter()
     allocations = peak = current = 0
     backings = {}
@@ -31,7 +32,7 @@ def analyze(path):
         event = row["event"]
         if event == "call_begin":
             calls[row["call"]] = {"kind": row["kind"], "rows": row["rows"], "cols": row["cols"],
-                                  "tensors": [], "dispatches": [], "heap": []}
+                                  "tensors": [], "dispatches": [], "heap": [], "output_sync_bytes": 0}
         elif event == "call_end":
             require(row["completed"], "failed VM invocation in trace")
             calls[row["call"]]["completed"] = True
@@ -77,11 +78,32 @@ def analyze(path):
         elif event == "dispatch_end":
             require(row["status"] == 0, "failed dispatch")
             dispatches[row["dispatch"]]["completed"] = True
+        elif event == "output_sync_begin":
+            require(output_sync is None and row["dispatch"] == 0, "nested output sync")
+            require(row["allocation"] in live, "output sync allocation expired")
+            require(any(t["role"] == "output" and covers(t, row)
+                        for t in calls[row["call"]]["tensors"]), "sync is not final output")
+            output_sync = dict(row, transferred=0)
+        elif event == "output_sync_end":
+            require(output_sync is not None and output_sync["call"] == row["call"],
+                    "unpaired output sync")
+            require(output_sync["transferred"] == output_sync["bytes"], "incomplete output sync")
+            output_sync = None
         elif event == "transfer":
+            if row.get("phase") == "output_sync":
+                require(output_sync is not None and row["dispatch"] == 0 and
+                        output_sync["call"] == row["call"] and row["direction"] == "read" and
+                        row["category"] == "payload" and row["space"] == "DDR",
+                        "invalid output synchronization transfer")
+                output_sync["transferred"] += row["bytes"]
+                calls[row["call"]]["output_sync_bytes"] += row["bytes"]
+                transfers["payload_read"] += row["bytes"]
+                continue
             require(row["dispatch"] in dispatches, "transfer outside dispatch")
             require(row["category"] != "unclassified_ddr", "unclassified simulated DDR traffic")
             transfers[row["category"] + "_" + row["direction"]] += row["bytes"]
             dispatches[row["dispatch"]]["transfers"].append(row)
+    require(output_sync is None, "unfinished output synchronization")
     require(not live and current == 0 and rows[-1]["live_hal_allocations"] == 0,
             "unreleased HAL allocations at process exit")
     require(rows[-1]["calls"] == len(calls) and rows[-1]["dispatches"] == len(dispatches),
@@ -95,6 +117,10 @@ def analyze(path):
     for call_id, call in calls.items():
         require(call.get("completed") and call["dispatches"], "incomplete invocation")
         totals = Counter()
+        if call["output_sync_bytes"]:
+            totals["payload_read"] += call["output_sync_bytes"]
+            totals["output_download"] += call["output_sync_bytes"]
+            totals["output_sync_bytes"] += call["output_sync_bytes"]
         steps = []
         for number, dispatch_id in enumerate(call["dispatches"]):
             dispatch = dispatches[dispatch_id]

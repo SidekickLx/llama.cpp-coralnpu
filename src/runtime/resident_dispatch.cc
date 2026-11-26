@@ -15,6 +15,7 @@
  */
 
 #include "weight_residency.h"
+#include "intermediate_residency.h"
 
 // Adapted from google-coral/coralnpu-compiler at 770dc9332dffed8ff91d8cface7e9d176227d912.
 // Modifications: device-owned budgeted binding planning replaces the global
@@ -109,7 +110,8 @@ iree_status_t coral::runtime::detail::IssueResidentDispatch(
     const bool* binding_writeable, iree_host_size_t ordinal,
     iree_host_size_t local_memory_size,
     const iree_hal_coralnpu_run_hooks_t* hooks, WeightResidency &residency,
-    std::uint64_t identity, std::uint32_t layout, const std::array<WeightSpan, 3> &weights) {
+    std::uint64_t identity, std::uint32_t layout, const std::array<WeightSpan, 3> &weights,
+    IntermediateResidency *intermediates) {
   IREE_ASSERT_ARGUMENT(dispatch_state);
   IREE_ASSERT_LE(dispatch_state->binding_count,
                  IREE_HAL_EXECUTABLE_MAX_BINDING_COUNT);
@@ -187,9 +189,16 @@ iree_status_t coral::runtime::detail::IssueResidentDispatch(
                                        sizeof(uint32_t));
 #endif  // CORALNPU_DMA_TRACE_CAPACITY > 0
 
-  const auto plan = residency.Plan(identity, layout, weights, *dispatch_state,
-                                    binding_writeable, IREE_HAL_CORALNPU_DDR_START,
-                                    IREE_HAL_CORALNPU_DDR_END);
+  // Reserve the same low window even outside FFN calls. Persistent weight
+  // addresses therefore cannot collide when the next FFN scope starts.
+  const auto intermediate_bytes = intermediates ? intermediates->budget() : 0;
+  auto plan = residency.Plan(identity, layout, weights, *dispatch_state,
+                             binding_writeable,
+                             IREE_HAL_CORALNPU_DDR_START + intermediate_bytes,
+                             IREE_HAL_CORALNPU_DDR_END);
+  if (intermediates)
+    intermediates->Prepare(sim, *dispatch_state, binding_writeable,
+                           IREE_HAL_CORALNPU_DDR_START, plan);
   const auto &binding_addresses = plan.addresses;
   uint32_t binding_sizes[IREE_HAL_EXECUTABLE_MAX_BINDING_COUNT] = {0};
   for (uint32_t i = 0; i < dispatch_state->binding_count; ++i) {
@@ -240,7 +249,7 @@ iree_status_t coral::runtime::detail::IssueResidentDispatch(
   }
 
   for (uint32_t i = 0; i < dispatch_state->binding_count; ++i) {
-    if (!binding_writeable[i] || binding_sizes[i] == 0) {
+    if (plan.defer_readback[i] || !binding_writeable[i] || binding_sizes[i] == 0) {
       continue;
     }
     // Skip if an earlier writeable binding already read back this range.
@@ -260,5 +269,6 @@ iree_status_t coral::runtime::detail::IssueResidentDispatch(
   }
 
   residency.Complete(plan);
+  if (intermediates) intermediates->Complete();
   return iree_ok_status();
 }

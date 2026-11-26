@@ -36,6 +36,8 @@ struct Recorder {
     std::map<const void *, std::uint64_t> simulators;
     std::vector<Binding> bindings;
     bool loading_elf = false, zeroing = false;
+    const void *output_sync = nullptr;
+    std::size_t output_sync_bytes = 0;
     std::string label;
     std::map<const void *, std::uint64_t> devices;
     std::uint64_t device_count = 0, simulator_count = 0;
@@ -252,6 +254,23 @@ void DestroySimulator(coralnpu_simulator_t *sim) noexcept {
         trace.simulators.erase(found);
     }
 }
+void BeginOutputSync(const void *data, std::size_t bytes) noexcept {
+    auto &trace = Trace();
+    if (!trace.file) return;
+    if (trace.dispatch || trace.output_sync) std::abort();
+    trace.output_sync = data;
+    trace.output_sync_bytes = bytes;
+    auto row = trace.Storage(data, bytes);
+    row.update({{"event", "output_sync_begin"}, {"bytes", bytes}});
+    trace.Write(std::move(row));
+}
+void EndOutputSync() noexcept {
+    auto &trace = Trace();
+    if (!trace.file) return;
+    trace.Write({{"event", "output_sync_end"}});
+    trace.output_sync = nullptr;
+    trace.output_sync_bytes = 0;
+}
 void Elf(bool loading) noexcept { Trace().loading_elf = loading; }
 void Zero(bool zeroing) noexcept { Trace().zeroing = zeroing; }
 void Transfer(bool write, std::uint32_t address, const void *data, std::size_t length) noexcept {
@@ -264,7 +283,10 @@ void Transfer(bool write, std::uint32_t address, const void *data, std::size_t l
         category = "unclassified_ddr";
         for (std::size_t i = 0; i < trace.bindings.size(); ++i) {
             auto &binding = trace.bindings[i];
-            if (binding.pointer == data && binding.length >= length) {
+            const auto begin = reinterpret_cast<std::uintptr_t>(binding.pointer);
+            const auto position = reinterpret_cast<std::uintptr_t>(data);
+            if (position >= begin && position - begin <= binding.length &&
+                length <= binding.length - (position - begin)) {
                 category = "payload";
                 index = static_cast<int>(i);
                 if (write) binding.uploaded += length;
@@ -279,7 +301,10 @@ void Transfer(bool write, std::uint32_t address, const void *data, std::size_t l
         category = "control"; // Upstream resets the guest DMA trace count.
     }
 #endif
-    trace.Write({{"event", "transfer"}, {"direction", write ? "write" : "read"},
+    if (trace.output_sync && !write && ddr && data == trace.output_sync &&
+        length == trace.output_sync_bytes) category = "payload";
+    trace.Write({{"event", "transfer"}, {"phase", trace.output_sync ? "output_sync" : "dispatch"},
+                 {"direction", write ? "write" : "read"},
                  {"category", category}, {"binding", index}, {"bytes", length},
                  {"space", ddr ? "DDR" : "TCM"}, {"sim_address", address}});
 }
