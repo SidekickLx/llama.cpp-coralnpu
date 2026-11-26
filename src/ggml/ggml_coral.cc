@@ -2,6 +2,7 @@
 #include "runtime/memory_trace.h"
 #include "ggml_coral.h"
 #include "planner/ggml_fusion.h"
+#include "planner/static_placement.h"
 #include "ggml-backend-impl.h"
 #include "ggml-cpu.h"
 #include "ggml-impl.h"
@@ -40,6 +41,8 @@ struct FFNCatalogEntry {
 using FFNModuleKey = std::tuple<std::int64_t, std::int64_t, std::int64_t, contracts::FFNWeightLayout, std::string>;
 struct Registration {
     Options options;
+    std::unique_ptr<placement::Policy> placement;
+    jit::Optimization placement_jit;
     std::unique_ptr<jit::FFNJitClient> jit_client;
     std::map<ShapeKey, std::string> artifacts;
     std::map<PointwiseKey, std::string> pointwise_artifacts;
@@ -86,6 +89,40 @@ bool HostStorage(const ggml_tensor *tensor) {
     auto *buffer = Buffer(tensor);
     return tensor->data && buffer && ggml_backend_buffer_is_host(buffer) &&
            reinterpret_cast<std::uintptr_t>(tensor->data) % alignof(float) == 0;
+}
+
+bool CacheableWeight(const ggml_tensor *weight) {
+    auto *buffer = Buffer(weight);
+    return registration.options.immutable_model_weights && weight->op == GGML_OP_NONE &&
+           !weight->view_src && buffer &&
+           ggml_backend_buffer_get_usage(buffer) == GGML_BACKEND_BUFFER_USAGE_WEIGHTS;
+}
+
+placement::Profile PlacementProfile(MatmulShape s, bool reusable = false) {
+    return {placement::Kind::Matmul, s.m, s.k, s.n, s.m, false, reusable};
+}
+placement::Profile PlacementProfile(contracts::PointwiseSpec s) {
+    placement::Kind kind = placement::Kind::Silu;
+    if (s.kind == contracts::PointwiseKind::Multiply) kind = placement::Kind::Multiply;
+    if (s.kind == contracts::PointwiseKind::SwiGLU) kind = placement::Kind::SwiGLU;
+    return {kind, s.rows, s.cols, 0, s.rows, false};
+}
+placement::Profile PlacementProfile(contracts::FFNShape logical, std::int64_t capacity,
+                                    contracts::FFNWeightLayout layout, bool reusable = false) {
+    return {placement::Kind::FFN, static_cast<std::uint64_t>(logical.m),
+        static_cast<std::uint64_t>(logical.d), static_cast<std::uint64_t>(logical.f),
+        static_cast<std::uint64_t>(capacity), layout == contracts::FFNWeightLayout::Transposed, reusable};
+}
+placement::Profile FFNPlacementProfile(const planner::GGMLFFNPlan &plan) {
+    const auto shape = plan.shape;
+    bool reusable = true;
+    for (std::size_t i = 1; i < plan.inputs.size(); ++i)
+        reusable = reusable && CacheableWeight(plan.inputs[i]);
+    const auto entry = registration.ffn_artifacts.find(Key(shape));
+    if (entry != registration.ffn_artifacts.end())
+        return PlacementProfile(shape, entry->second.capacity_m, entry->second.layout, reusable);
+    const auto spec = registration.placement_jit.Specification(shape);
+    return PlacementProfile(shape, spec.shape.m, spec.weight_layout, reusable);
 }
 
 void Accumulate(const RuntimeStats &before, const RuntimeStats &after) {
@@ -225,6 +262,12 @@ struct BackendContext {
                         std::chrono::steady_clock::now() - start).count();
             }
             spec = registration.jit_client->Specification(plan.shape);
+        }
+        if (registration.placement) {
+            const auto planned = FFNPlacementProfile(plan);
+            const auto actual = PlacementProfile(plan.shape, spec.shape.m, spec.weight_layout, planned.reusable_weights);
+            if (planned < actual || actual < planned)
+                throw std::runtime_error("JIT profile changed after placement planning");
         }
         const FFNModuleKey key{spec.shape.m, spec.shape.d, spec.shape.f, spec.weight_layout,
             aot == registration.ffn_artifacts.end() ? "jit" : aot->second.directory};
@@ -428,6 +471,7 @@ void FreeBackend(ggml_backend_t backend) {
 }
 
 planner::MemberSupport QueryFFNMember(const ggml_tensor *node, void *);
+bool SupportsOp(ggml_backend_dev_t, const ggml_tensor *node);
 
 ggml_status GraphCompute(ggml_backend_t backend, ggml_cgraph *graph) {
     auto &context = *static_cast<BackendContext *>(backend->context);
@@ -455,7 +499,7 @@ ggml_status GraphCompute(ggml_backend_t backend, ggml_cgraph *graph) {
             if (!(node->flags & GGML_TENSOR_FLAG_COMPUTE) || NoCompute(node->op)) {
                 continue;
             }
-            if (QueryFFNMember(node, nullptr) != planner::MemberSupport::Supported) {
+            if (!SupportsOp(nullptr, node)) {
                 throw std::runtime_error("Coral graph contains an unsupported operation");
             }
         }
@@ -554,7 +598,13 @@ void GraphOptimize(ggml_backend_t backend, ggml_cgraph *graph,
                 if (registration.options.enable_ffn) {
                     if (registration.ffn_artifacts.count(Key(plan.shape)) ||
                         !registration.options.jit_configuration.empty()) {
-                        split.regions.push_back(plan);
+                        if (!registration.placement ||
+                            registration.placement->Lookup(FFNPlacementProfile(plan)).action ==
+                                placement::Action::Coral) {
+                            split.regions.push_back(plan);
+                        } else {
+                            ++registration.stats.placement_region_rejections;
+                        }
                     } else {
                         ++registration.stats.ffn_missing_artifacts;
                     }
@@ -632,7 +682,34 @@ bool SupportsBuffer(ggml_backend_dev_t, ggml_backend_buffer_type_t type) {
 }
 
 bool SupportsOp(ggml_backend_dev_t, const ggml_tensor *node) {
-    return QueryFFNMember(node, nullptr) == planner::MemberSupport::Supported;
+    try {
+        const auto support = QueryFFNMember(node, nullptr);
+        if (support != planner::MemberSupport::Supported) {
+            if (registration.placement) {
+                if (support == planner::MemberSupport::MissingArtifact)
+                    registration.placement->MissingArtifact();
+                else
+                    registration.placement->Unsupported();
+            }
+            return false;
+        }
+        if (!registration.placement) return true;
+        // Registration prepared every member profile. These lookups inspect
+        // metadata only, before GGML chooses backends and allocates the graph.
+        MatmulShape shape;
+        if (Compatible(node, &shape))
+            return registration.placement->Lookup(PlacementProfile(shape, CacheableWeight(node->src[0]))).action ==
+                   placement::Action::Coral;
+        contracts::PointwiseSpec spec;
+        if (!CompatiblePointwise(node, &spec)) return false;
+        return registration.placement->Lookup(PlacementProfile(spec)).action ==
+               placement::Action::Coral;
+    } catch (const std::exception &error) {
+        RecordError(error.what());
+    } catch (...) {
+        RecordError("unknown placement query failure");
+    }
+    return false;
 }
 
 const char *RegName(ggml_backend_reg_t) { return "CORAL"; }
@@ -858,6 +935,32 @@ void Register(const Options &options) {
     auto artifacts = ReadArtifacts(options.artifact_directory);
     auto pointwise = ReadPointwiseArtifacts(options.artifact_directory);
     auto ffn = ReadFFNArtifacts(options.artifact_directory);
+    std::unique_ptr<placement::Policy> placement;
+    jit::Optimization optimization;
+    if (!options.placement_policy.empty()) {
+        const auto start = std::chrono::steady_clock::now();
+        placement = placement::Policy::Read(options.placement_policy, options.immutable_model_weights);
+        for (const auto &[key, path] : artifacts) {
+            const auto &[m, k, n] = key;
+            placement->Prepare(PlacementProfile(MatmulShape{m, k, n}, false));
+            placement->Prepare(PlacementProfile(MatmulShape{m, k, n}, true));
+        }
+        for (const auto &[key, path] : pointwise) {
+            const auto &[kind, rows, cols] = key;
+            placement->Prepare(PlacementProfile(contracts::PointwiseSpec{kind, rows, cols}));
+        }
+        for (const auto &[key, entry] : ffn) {
+            const auto &[m, d, f] = key;
+            placement->Prepare(PlacementProfile({m, d, f}, entry.capacity_m, entry.layout, false));
+            placement->Prepare(PlacementProfile({m, d, f}, entry.capacity_m, entry.layout, true));
+        }
+        if (!options.jit_configuration.empty())
+            optimization = jit::ReadOptimization(options.jit_configuration);
+        registration.stats.placement_initialization_ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    }
+    registration.placement = std::move(placement);
+    registration.placement_jit = std::move(optimization);
     registration.options = options;
     registration.artifacts = std::move(artifacts);
     registration.pointwise_artifacts = std::move(pointwise);
@@ -890,7 +993,21 @@ void InvalidateModelWeights() {
         throw std::overflow_error("weight generation exhausted");
     ++registration.weight_generation;
 }
-Stats GetStats() { return registration.stats; }
+Stats GetStats() {
+    auto stats = registration.stats;
+    if (registration.placement) {
+        stats.placement_profiles = registration.placement->profiles();
+        stats.placement_queries = registration.placement->queries();
+        stats.placement_cache_hits = registration.placement->cache_hits();
+        stats.placement_cpu_queries = registration.placement->cpu_queries();
+        stats.placement_planning_ms = registration.placement->planning_ms();
+    }
+    return stats;
+}
+std::string PlacementReportJSON() {
+    if (registration.placement) return registration.placement->ReportJSON(registration.stats.placement_initialization_ms);
+    return R"({"schema":"coral.placement-report.v1","enabled":false})";
+}
 const std::string &LastError() { return registration.error; }
 
 } // namespace coral::ggml_backend

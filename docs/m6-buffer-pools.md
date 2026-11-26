@@ -1,8 +1,8 @@
 # M6: host staging/result pools and HAL allocation reuse
 
 Status: the independent buffer-pool gate is implemented and accepted. Both
-options default to **off**. General placement policy and writable intermediate
-residency remain separate M6 tasks.
+options default to **off**. The subsequent [static placement policy](m6-static-placement.md) is accepted
+separately; writable intermediate residency remains a future M6 task.
 
 For the fixed stories260K F32 replay, enabling both pools reduces actual HAL
 backing allocations from **231 to 53**, and runtime host-vector allocations
@@ -247,7 +247,7 @@ The paths above are retained local M3/M4/M5 outputs, not files distributed in
 Git. For a fresh clone, follow the README setup and those acceptance flows,
 then substitute the newly generated catalog, fixture and bucket paths.
 
-The next independent task is the static placement policy, using the measured
-per-op/FFN baselines and allocation/transfer costs. Writable cross-dispatch
+The subsequent [static placement policy](m6-static-placement.md) is accepted
+separately, using explicit profile rules and measured evidence. Writable cross-dispatch
 intermediate residency still needs its own ownership and synchronization
 contract and validation.

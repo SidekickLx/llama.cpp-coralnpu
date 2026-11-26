@@ -39,6 +39,10 @@ is reserved for SoC integration; completing M2 does not constitute that release.
 - **Complete FFN regions in GGML:** eligible same-split FFNs use one VM call,
   with live legality checks, allocation dependencies, layer-specific weight
   caches, member fallback and explicit region execution traces.
+- **Optional static placement:** profile admission through the existing GGML
+  scheduler, with explicit MAC, boundary-volume and FFN padding limits.
+  Cached decisions include reasons and runtime evidence; upstream llama.cpp
+  remains unmodified. See the [policy and acceptance report](docs/m6-static-placement.md).
 - **Persistent C++ runtime:** VM/device lifetime management, tensor ABI checks,
   module reuse, and an opt-in immutable model-weight cache.
 - **A real model path:** llama.cpp loads GGUF, tokenizes the prompt, builds
@@ -534,6 +538,7 @@ The script prints its new `build/m2-results/runner-*` directory and writes
 | `logits.f32` | Little-endian F32 logits, one row per inference step |
 | `steps.jsonl` | Per-step argmax, timing, placement counts, and runtime statistics |
 | `trace.jsonl` | Tensor metadata, node placement, dispatches, and instructions |
+| `placement.json` | Opt-in static policy, cached profile decisions, reasons, and planning statistics |
 | `profiles.tsv` | Static matmul shapes and expected VMFB filenames |
 
 Output directories must be new. The example uses `mktemp` to preserve earlier
@@ -570,9 +575,9 @@ cmake -S . -B build/m1 \
 ctest --test-dir build/m1 --output-on-failure
 ~~~
 
-Expect eight passing tests: three M1 shapes, `m2_adapter_boundaries`,
+Expect nine passing tests: three M1 shapes, `m2_adapter_boundaries`,
 `m3_ffn_planner`, `m6_weight_readback_aliases`, `m6_weight_residency_policy`,
-and `m6_buffer_pool_lifetimes`.
+`m6_buffer_pool_lifetimes`, and `m6_static_placement_policy`.
 The adapter suite runs 23 isolated cases with 95 checks covering capability
 queries, CPU routing, mixed graphs, mutable/immutable weights, cache reuse,
 and failure propagation. CTest registers artifact-dependent tests only after
@@ -698,6 +703,15 @@ by default. Host result leases preserve ownership across later calls and resets;
 the HAL path uses IREE's existing caching allocator. The report separates
 logical requests from physical allocations and documents the memory/latency
 tradeoffs. Pooling does not eliminate simulator staging transfers.
+
+[Static placement](docs/m6-static-placement.md) adds optional
+`--placement-policy FILE`. The existing GGML scheduler routes declined member
+profiles to CPU; a separate post-split check selects complete FFN versus member
+execution. The [example policy](docs/placement-selective.example.json) is a
+demonstration, not a hardware-calibrated optimum. Every run writes
+`placement.json`, including an explicit disabled marker when no policy is used.
+The report covers planning overhead, actual mixed backend ownership, AOT/JIT,
+bucket rejection, numerical checks and simulator transfer/performance evidence.
 
 ### Performance measurements
 

@@ -3,7 +3,8 @@
 Status: step 1 baseline, the opt-in [weight readback gate](m6-weight-readback.md),
 and [budgeted weight residency](m6-weight-residency.md).
 [Staging/output pools](m6-buffer-pools.md) are also accepted as independent opt-ins.
-General placement and writable-intermediate residency remain future work.
+The [static placement policy](m6-static-placement.md) is also accepted.
+Writable-intermediate residency remains future work.
 
 ## Ownership and synchronization
 
@@ -104,6 +105,20 @@ can exceed that target. Underlying allocator compatibility and exact byte size
 govern reuse. Explicit host activation/weight uploads bypass this cache;
 immutable/exported buffers are also excluded by upstream. Buffers remain
 unavailable while HAL references are live. No upstream source is changed.
+
+## Static policy decisions
+
+Placement decisions contain shape/capacity/layout and weight-reuse eligibility,
+not tensor data or addresses. The policy/catalog snapshot is immutable for a
+registration. Member decisions are prepared before scheduler queries; JIT FFN
+profiles are memoized before execution. Actual model-weight invalidation
+continues to retire device/weight state independently.
+
+A CPU admission decision happens before GGML splits and allocates the graph.
+After splitting, a rejected FFN retains its original Coral member execution.
+Runtime metadata/lifetime guards still run on every invocation. The policy's
+logical boundary estimate must not be interpreted as simulator traffic or a
+device-residency guarantee. See the policy report for limits and measured costs.
 
 ## Accounting boundaries
 

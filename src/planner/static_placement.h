@@ -14,10 +14,11 @@ struct Profile {
     // Matmul: M,K,N. FFN: M,D,F. Pointwise: M,columns,0.
     std::uint64_t m = 0, k = 0, n = 0, capacity = 0;
     bool transposed_weights = false;
+    bool reusable_weights = false;
     bool operator<(const Profile &other) const {
-        return std::tie(kind, m, k, n, capacity, transposed_weights) <
+        return std::tie(kind, m, k, n, capacity, transposed_weights, reusable_weights) <
                std::tie(other.kind, other.m, other.k, other.n, other.capacity,
-                        other.transposed_weights);
+                        other.transposed_weights, other.reusable_weights);
     }
 };
 struct Limits {
@@ -45,7 +46,7 @@ class Policy {
     const Decision &Lookup(const Profile &);
     void Unsupported() { ++unsupported_queries_; }
     void MissingArtifact() { ++missing_artifact_queries_; }
-    std::string ReportJSON() const;
+    std::string ReportJSON(double initialization_ms = 0) const;
     std::uint64_t profiles() const { return decisions_.size(); }
     std::uint64_t queries() const { return queries_; }
     std::uint64_t cache_hits() const { return cache_hits_; }

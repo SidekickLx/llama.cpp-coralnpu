@@ -4,8 +4,17 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 namespace coral::planner { struct GGMLFFNPlan; }
 namespace coral::jit {
+// Read only the shape-selection metadata, without hashing/loading compiler
+// files or touching the cache. Full provenance validation remains in the client.
+struct Optimization {
+    contracts::FFNWeightLayout layout = contracts::FFNWeightLayout::Native;
+    std::vector<std::int64_t> buckets;
+    contracts::FFNCompileSpec Specification(contracts::FFNShape) const;
+};
+Optimization ReadOptimization(const std::string &configuration);
 struct Stats {
     std::uint64_t requests = 0, worker_launches = 0, compilations = 0;
     std::uint64_t disk_hits = 0, recoveries = 0;

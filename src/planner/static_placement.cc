@@ -61,7 +61,7 @@ Decision Evaluate(const Profile &p, const Limits &limits, bool immutable) {
     const bool ffn = p.kind == Kind::FFN;
     const bool matrix = ffn || p.kind == Kind::Matmul;
     if ((!ffn && (p.capacity != p.m || p.transposed_weights)) ||
-        (matrix && !p.n) || (!matrix && p.n))
+        (matrix && !p.n) || (!matrix && (p.n || p.reusable_weights)))
         throw std::invalid_argument("invalid placement profile");
     Decision d;
     if (matrix) {
@@ -73,7 +73,7 @@ Decision Evaluate(const Profile &p, const Limits &limits, bool immutable) {
         }
         d.activation_bytes = Mul(Mul(p.capacity, p.k), 4);
         d.result_bytes = Mul(Mul(p.capacity, ffn ? p.k : p.n), 4);
-        d.effective_reuse = immutable ? limits.expected_weight_reuse : 1;
+        d.effective_reuse = immutable && p.reusable_weights ? limits.expected_weight_reuse : 1;
     } else {
         d.result_bytes = Mul(Mul(p.m, p.k), 4);
         d.activation_bytes = Mul(d.result_bytes, p.kind == Kind::Silu ? 1 : 2);
@@ -126,16 +126,20 @@ void Policy::Prepare(const Profile &profile) {
     planning_ms_ += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
 }
 const Decision &Policy::Lookup(const Profile &profile) {
-    const bool found = decisions_.count(profile) != 0;
-    Prepare(profile);
-    auto &decision = decisions_.at(profile);
+    auto entry = decisions_.find(profile);
+    const bool found = entry != decisions_.end();
+    if (!found) {
+        Prepare(profile);
+        entry = decisions_.find(profile);
+    }
+    auto &decision = entry->second;
     ++queries_;
     cache_hits_ += found;
     ++decision.queries;
     cpu_queries_ += decision.action == Action::CPU;
     return decision;
 }
-std::string Policy::ReportJSON() const {
+std::string Policy::ReportJSON(double initialization_ms) const {
     const auto configuration = LimitsJSON(limits_);
     const auto identity = json::Canonical(JSON{{"policy", configuration},
                                                {"immutable_weights", immutable_weights_}});
@@ -145,7 +149,7 @@ std::string Policy::ReportJSON() const {
             {"scope", p.kind == Kind::FFN ? "post_split_region" : "pre_split_member"},
             {"kind", Name(p.kind)}, {"m", p.m}, {"k_or_d", p.k}, {"n_or_f", p.n},
             {"capacity_m", p.capacity}, {"weight_layout", p.transposed_weights ? "transposed" : "native"},
-            {"action", Name(d.action)}, {"reason", d.reason},
+            {"reusable_weights", p.reusable_weights}, {"action", Name(d.action)}, {"reason", d.reason},
             {"useful_macs", d.macs}, {"activation_bytes", d.activation_bytes},
             {"result_bytes", d.result_bytes}, {"weight_snapshot_bytes", d.weight_bytes},
             {"effective_weight_reuse", d.effective_reuse},
@@ -157,6 +161,6 @@ std::string Policy::ReportJSON() const {
         {"profiles", profiles}, {"profiles_planned", decisions_.size()},
         {"queries", queries_}, {"cache_hits", cache_hits_}, {"cpu_queries", cpu_queries_},
         {"unsupported_queries", unsupported_queries_}, {"missing_artifact_queries", missing_artifact_queries_},
-        {"planning_ms", planning_ms_}}.dump(2);
+        {"planning_ms", planning_ms_}, {"initialization_ms", initialization_ms}}.dump(2);
 }
 } // namespace coral::placement

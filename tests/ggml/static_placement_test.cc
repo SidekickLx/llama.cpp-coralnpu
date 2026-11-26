@@ -17,7 +17,7 @@ void Rejected(Profile p, Limits l) {
 }
 int main() {
     try {
-        Profile mat{Kind::Matmul, 1, 16, 8, 1};
+        Profile mat{Kind::Matmul, 1, 16, 8, 1, false, true};
         Limits l;
         auto d = Evaluate(mat, l, false);
         Check(d.macs == 128 && d.boundary_bytes == 608 && d.action == Action::Coral,
@@ -31,10 +31,14 @@ int main() {
         l.max_amortized_boundary_bytes = 224;
         Check(Evaluate(mat, l, true).action == Action::Coral, "amortized byte equality");
         Check(Evaluate(mat, l, false).action == Action::CPU, "mutable weights amortized");
+        auto dynamic_weight = mat;
+        dynamic_weight.reusable_weights = false;
+        Check(Evaluate(dynamic_weight, l, true).action == Action::CPU,
+              "dynamic operand inherited model-weight reuse");
         --l.max_amortized_boundary_bytes;
         Check(Evaluate(mat, l, true).action == Action::CPU, "byte ceiling");
         l = {};
-        Profile ffn{Kind::FFN, 1, 64, 172, 8, true};
+        Profile ffn{Kind::FFN, 1, 64, 172, 8, true, true};
         d = Evaluate(ffn, l, true);
         Check(d.action == Action::Members && d.macs == 33024 &&
               d.weight_bytes == 132096 && d.boundary_bytes == 136192, "FFN padding metrics");
@@ -48,7 +52,7 @@ int main() {
         d = Evaluate(point, l, true);
         Check(d.action == Action::Coral && d.boundary_bytes == 10320 &&
               d.effective_reuse == 1, "pointwise admission");
-        Profile odd{Kind::Matmul, 1, 1, 1, 1};
+        Profile odd{Kind::Matmul, 1, 1, 1, 1, false, true};
         l = {};
         l.expected_weight_reuse = 3;
         Check(Evaluate(odd, l, true).boundary_bytes == 10, "ceil amortized bytes");

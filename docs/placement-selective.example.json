@@ -1,0 +1,7 @@
+{
+  "schema": "coral.placement-policy.v1",
+  "min_matmul_macs": 8192,
+  "max_amortized_boundary_bytes": 0,
+  "max_ffn_padding_overhead_percent": 1000000,
+  "expected_weight_reuse": 4
+}

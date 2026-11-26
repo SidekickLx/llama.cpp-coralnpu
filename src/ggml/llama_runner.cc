@@ -43,6 +43,7 @@ struct Arguments {
     std::string hal_cache = "off";
     std::string residency_policy = "pin-first";
     fs::path jit_config;
+    fs::path placement_policy;
 };
 
 void Usage() {
@@ -57,6 +58,7 @@ void Usage() {
         << "  --weight-residency-policy pin-first|lru   Default pin-first.\n"
         << "  --host-buffer-pool-bytes N   Host idle-vector limit, default 0.\n"
         << "  --hal-buffer-cache off|on   Upstream HAL cache, default off.\n"
+        << "  --placement-policy FILE   Opt-in static CPU/Coral admission policy.\n"
         << "  --jit-config FILE   Opt in to FFN compilation on persistent cache misses.\n"
         << "A replay file supplies both prompt and decode input tokens. AOT mode invokes no compiler.\n";
 }
@@ -104,6 +106,8 @@ Arguments Parse(int argc, char **argv) {
             args.hal_cache = value;
         } else if (key == "--weight-residency-policy") {
             args.residency_policy = value;
+        } else if (key == "--placement-policy") {
+            args.placement_policy = value;
         } else if (key == "--jit-config") {
             args.jit_config = value;
         } else if (key == "--tokens") {
@@ -130,6 +134,8 @@ Arguments Parse(int argc, char **argv) {
         (args.mode != "coral" || args.observation != "backend" || args.ffn != "auto")) {
         throw std::invalid_argument("skip FFN weight readback requires Coral backend observation and FFN auto");
     }
+    if (!args.placement_policy.empty() && args.mode != "coral")
+        throw std::invalid_argument("placement policy requires Coral mode");
     if (args.hal_cache != "off" && args.hal_cache != "on")
         throw std::invalid_argument("HAL buffer cache must be off or on");
     if ((args.host_pool_bytes || args.hal_cache == "on") && args.mode != "coral")
@@ -234,6 +240,13 @@ void WriteStats(std::ostream &out, const adapter::Stats &after, const adapter::S
         << ",\"ffn_candidates\":" << after.ffn_candidates - before.ffn_candidates
         << ",\"ffn_preparation_plans\":" << after.ffn_preparation_plans - before.ffn_preparation_plans
         << ",\"ffn_rejections\":" << after.ffn_rejections - before.ffn_rejections
+        << ",\"placement_profiles\":" << after.placement_profiles - before.placement_profiles
+        << ",\"placement_queries\":" << after.placement_queries - before.placement_queries
+        << ",\"placement_cache_hits\":" << after.placement_cache_hits - before.placement_cache_hits
+        << ",\"placement_cpu_queries\":" << after.placement_cpu_queries - before.placement_cpu_queries
+        << ",\"placement_region_rejections\":" << after.placement_region_rejections - before.placement_region_rejections
+        << ",\"placement_planning_ms\":" << after.placement_planning_ms - before.placement_planning_ms
+        << ",\"placement_initialization_ms\":" << after.placement_initialization_ms - before.placement_initialization_ms
         << ",\"jit_requests\":" << after.jit.requests - before.jit.requests
         << ",\"jit_worker_launches\":" << after.jit.worker_launches - before.jit.worker_launches
         << ",\"jit_compilations\":" << after.jit.compilations - before.jit.compilations
@@ -579,6 +592,7 @@ llama_token SaveLogits(llama_context *context, int vocab_size, std::ofstream &ou
 }
 
 void Run(const Arguments &args) {
+    const auto preparation_start = std::chrono::steady_clock::now();
     TokenInputs tokens;
     const bool replay = !args.tokens.empty();
     if (replay) {
@@ -615,6 +629,7 @@ void Run(const Arguments &args) {
         options.ffn_trace = Trace::OnFFN;
         options.enable_ffn = args.ffn != "off";
         options.jit_configuration = args.jit_config.string();
+        options.placement_policy = args.placement_policy.string();
         options.evaluation_callbacks = !trace.backend_observation;
         adapter::Register(options);
     }
@@ -666,6 +681,8 @@ void Run(const Arguments &args) {
         throw std::runtime_error("failed to create llama context: " + adapter::LastError());
     }
 
+    const double preparation_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - preparation_start).count();
     Batch batch;
     int position = 0;
     llama_token next = 0;
@@ -685,12 +702,13 @@ void Run(const Arguments &args) {
         const auto start = std::chrono::steady_clock::now();
         const int status = llama_decode(context.get(), batch.value);
         trace.Check();
-        if (status != 0) {
+        if (status != 0 || adapter::GetStats().failures != before.failures) {
             throw std::runtime_error("llama_decode failed (" + std::to_string(status) +
                                      "): " + adapter::LastError());
         }
         const auto after = adapter::GetStats();
-        if (coral && (!trace.coral_nodes ||
+        if (coral && (args.placement_policy.empty() || after.placement_cpu_queries == 0) &&
+                     (!trace.coral_nodes ||
                       after.runtime.coral_dispatches == before.runtime.coral_dispatches)) {
             throw std::runtime_error("Coral mode requires actual NPU dispatch in every prefill/decode step");
         }
@@ -724,9 +742,14 @@ void Run(const Arguments &args) {
 
     // The summary is the completion marker. Partial runs keep their diagnostic
     // files, but never receive a successful summary.
+    auto placement = OpenOutput(args.output / "placement.json");
+    placement << adapter::PlacementReportJSON() << '\n';
+    placement.close();
     auto summary = OpenOutput(args.output / "summary.pending.json");
     summary << "{\"schema\":\"coral-m2-run-v1\",\"status\":\"completed\",\"mode\":"
             << JsonString(args.mode) << ",\"observation\":" << JsonString(args.observation)
+            << ",\"preparation_ms\":" << preparation_ms
+            << ",\"placement_enabled\":" << (args.placement_policy.empty() ? "false" : "true")
             << ",\"ffn\":" << JsonString(args.ffn)
             << ",\"ffn_weight_readback\":" << JsonString(args.ffn_weight_readback)
             << ",\"weight_residency_budget_bytes\":" << args.weight_budget

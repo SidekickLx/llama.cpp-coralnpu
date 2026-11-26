@@ -53,6 +53,10 @@ target_compile_options(coral-ffn-cpu-reference PRIVATE -Wall -Wextra -fexception
 set_target_properties(coral-ffn-cpu-reference PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 if(BUILD_TESTING)
+    add_executable(coral-placement-adapter-test "${PROJECT_SOURCE_DIR}/tests/ggml/placement_adapter_test.cc")
+    target_link_libraries(coral-placement-adapter-test PRIVATE ggml-coral)
+    target_compile_options(coral-placement-adapter-test PRIVATE -Wall -Wextra -fexceptions)
+    set_target_properties(coral-placement-adapter-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
     add_executable(coral-static-placement-test "${PROJECT_SOURCE_DIR}/tests/ggml/static_placement_test.cc")
     target_link_libraries(coral-static-placement-test PRIVATE coral-static-placement)
     target_compile_options(coral-static-placement-test PRIVATE -Wall -Wextra -fexceptions)
