@@ -7,6 +7,9 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -152,7 +155,8 @@ void Scheduled(ggml_backend_t cpu, int rows, int spelling,
             "reservation/allocation unexpectedly invoked JIT");
     const bool rejected = mode == "external-consumer" || mode == "external-view" ||
         mode == "callbacks" || mode == "callback-subdivision" || mode == "stale-metadata" ||
-        mode == "missing" || mode == "disabled" || mode == "missing-member";
+        mode == "missing" || mode == "disabled" || mode == "missing-member" ||
+        before.placement_region_rejections > planning_before.placement_region_rejections;
     const std::uint64_t per_run = (mode == "chain" || mode == "multiple-splits") ? 2 : 1;
     if (mode == "stale-metadata") {
         // Still executable as a member, but different from the admitted plan.
@@ -194,7 +198,7 @@ void Scheduled(ggml_backend_t cpu, int rows, int spelling,
             Require(ggml_backend_sched_get_n_splits(scheduler.get()) >= 4, "missing multiple splits");
         }
     } else {
-        Require(after.matmuls - before.matmuls == 9, "fallback lost matmuls");
+        Require(after.matmuls - before.matmuls == 9 * per_run, "fallback lost matmuls");
         if (mode == "stale-metadata") {
             Require(after.ffn_guard_rejections - before.ffn_guard_rejections == 3,
                     "metadata guard did not run on reuse");
@@ -220,13 +224,25 @@ void Direct(ggml_backend_t coral, ggml_backend_t cpu) {
     Compare(Read(f.y), expected);
     Require(adapter::GetStats().ffn_calls == before.ffn_calls, "unplanned view fused");
 }
-void Corrupt(ggml_backend_t coral, ggml_backend_t cpu) {
+void Corrupt(ggml_backend_t coral, ggml_backend_t cpu, const char *changed_config = nullptr) {
     Fixture f(cpu, 1, 0, "normal");
     ggml_backend_t backends[] = {coral, cpu};
     Scheduler scheduler(ggml_backend_sched_new(backends, nullptr, 2, 128, false, true),
                         ggml_backend_sched_free);
     Require(ggml_backend_sched_alloc_graph(scheduler.get(), f.graph), "corrupt allocation");
     f.Set(1, 2);
+    if (changed_config) {
+        std::ifstream input(changed_config);
+        std::string text((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        const std::string before = R"("weight_layout": "transposed")";
+        const auto position = text.find(before);
+        Require(position != std::string::npos, "stale JIT control needs transposed config");
+        text.replace(position, before.size(), R"("weight_layout": "native")");
+        std::filesystem::rename(changed_config, std::string(changed_config) + ".retained");
+        std::ofstream output(changed_config);
+        output << text;
+        Require(output.good(), "cannot write stale JIT control");
+    }
     Fill(f.y, 19);
     const auto marker = Read(f.y);
     const auto before = adapter::GetStats();
@@ -235,6 +251,9 @@ void Corrupt(ggml_backend_t coral, ggml_backend_t cpu) {
     Require(Read(f.y) == marker, "corrupt region published output");
     Require(adapter::GetStats().runtime.calls_attempted == before.runtime.calls_attempted &&
             adapter::GetStats().matmuls == before.matmuls, "corrupt region replayed members");
+    if (changed_config)
+        Require(adapter::LastError().find("profile changed after placement") != std::string::npos,
+                "stale JIT profile failed for an unrelated reason");
     const auto launches = adapter::GetStats().jit.worker_launches;
     Require(ggml_backend_sched_graph_compute(scheduler.get(), f.graph) == GGML_STATUS_FAILED,
             "failed backend allowed retry");
@@ -243,7 +262,7 @@ void Corrupt(ggml_backend_t coral, ggml_backend_t cpu) {
 } // namespace
 int main(int argc, char **argv) {
     try {
-        Require(argc == 3 || argc == 4, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG]");
+        Require(argc >= 3 && argc <= 5, "Usage: coral-ffn-region-test MODE CATALOG [JIT_CONFIG|--skip-weight-readback|--resident-weights|--buffer-pools]");
         const std::string mode = argv[1];
         if (mode == "jit-spec") {
             Require(argc == 4, "jit-spec requires a configuration");
@@ -266,7 +285,25 @@ int main(int argc, char **argv) {
         Observation events;
         adapter::Options options;
         options.artifact_directory = argv[2];
-        if (argc == 4) options.jit_configuration = argv[3];
+        if (argc >= 4) {
+            const std::string option = argv[3];
+            const bool intermediates = option == "--resident-intermediates";
+            const bool pools = option == "--buffer-pools" || intermediates;
+            const bool weights = option == "--resident-weights" || pools;
+            if (option == "--skip-weight-readback" || weights) {
+                options.device_options.skip_ffn_weight_readback = true;
+                if (weights) options.device_options.weight_residency_budget_bytes = 132096;
+                if (pools) {
+                    options.device_options.host_buffer_pool_bytes = 8192;
+                    options.device_options.hal_buffer_cache = true;
+                }
+                if (intermediates)
+                    options.device_options.intermediate_residency_budget_bytes = 262144;
+            } else {
+                options.jit_configuration = option;
+            }
+        }
+        if (argc == 5) options.placement_policy = argv[4];
         options.evaluation_callbacks = mode == "callbacks";
         options.enable_ffn = mode != "disabled";
         options.immutable_model_weights = mode == "immutable" || mode == "weight-generation";
@@ -281,10 +318,10 @@ int main(int argc, char **argv) {
         }
         // Each scheduled fixture destroys its backend/cache before its weights.
         // Independent contexts must prepare their own snapshots.
-        if (mode == "corrupt" || mode == "jit-failure") {
+        if (mode == "corrupt" || mode == "jit-failure" || mode == "jit-profile-change") {
             Backend coral(ggml_backend_dev_init(ggml_backend_dev_by_name("CORAL"), nullptr),
                           ggml_backend_free);
-            Corrupt(coral.get(), cpu.get());
+            Corrupt(coral.get(), cpu.get(), mode == "jit-profile-change" ? argv[3] : nullptr);
         } else {
             const auto cases = mode == "mutable" || mode == "immutable"
                 ? std::vector<std::string>{"normal", "chain", "multiple-splits"}
@@ -303,6 +340,10 @@ int main(int argc, char **argv) {
             }
         }
         const auto stats = adapter::GetStats();
+        if (options.device_options.skip_ffn_weight_readback) {
+            Require(stats.runtime.ffn_weight_readbacks_skipped == 3 * stats.ffn_calls,
+                    "FFN weight readback guard was not applied");
+        }
         Require(stats.runtime.host_executable_load_attempts == 0 &&
                 stats.runtime.failed_dispatches == 0 && stats.runtime.observer_errors == 0,
                 "runtime observer/host failure");

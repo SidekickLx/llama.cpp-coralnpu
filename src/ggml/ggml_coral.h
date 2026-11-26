@@ -37,6 +37,7 @@ struct Options {
     // Opt-in promise: WEIGHTS leaf tensors remain immutable and their storage
     // stays alive until every backend using this registration has been freed.
     bool immutable_model_weights = false;
+    runtime::DeviceOptions device_options;
     void (*trace)(const NodeEvent &, void *) = nullptr;
     void *trace_user_data = nullptr;
     // Synchronous, borrowed plan inspection inside our graph_optimize callback.
@@ -52,6 +53,9 @@ struct Options {
     // missing complete FFN packages trigger JIT; member support is unchanged.
     std::string jit_configuration;
     void (*ffn_trace)(const FFNEvent &, void *) = nullptr;
+    // Opt-in metadata-only policy. Loaded once; all scheduler queries use
+    // cached decisions. CPU admission happens before graph splitting.
+    std::string placement_policy;
 };
 
 struct Stats {
@@ -76,6 +80,10 @@ struct Stats {
     std::uint64_t weight_preparations = 0;
     std::uint64_t weight_cache_resets = 0;
     std::uint64_t failures = 0;
+    std::uint64_t placement_profiles = 0, placement_queries = 0;
+    std::uint64_t placement_cache_hits = 0, placement_cpu_queries = 0;
+    std::uint64_t placement_region_rejections = 0;
+    double placement_planning_ms = 0, placement_initialization_ms = 0;
 };
 
 // Pure structural check; no file access, device creation or compilation.
@@ -92,10 +100,12 @@ bool CompatiblePointwise(const ggml_tensor *op,
 void Register(const Options &options);
 // Between synchronous graph calls, before modifying/replacing immutable model
 // weights. Every backend lazily rebuilds its device and all runtime caches on
-// the next call, including the simulator's read-only binding cache.
+// the next call. The process-global simulator cache is not explicitly cleared;
+// see docs/m6-memory-contracts.md for the lower-layer invalidation gap.
 // Callers still own weight storage lifetimes; never mutate during execution.
 void InvalidateModelWeights();
 Stats GetStats();
+std::string PlacementReportJSON();
 const std::string &LastError();
 
 } // namespace coral::ggml_backend

@@ -18,6 +18,9 @@ a [standalone runner with three-way numerical acceptance](docs/m4-runner.md), an
 [complete-region GGML execution](docs/m4-ggml-regions.md).
 Its [compiler-free deployment gate](docs/m4-deployment-test-report.md) has also
 passed, completing the planned M4 AOT software acceptance scope.
+The [M6 F32 memory and scheduling acceptance gate](docs/m6-acceptance.md) has
+also passed, including budgeted weights, buffer pools, static placement and
+writable intermediates within an FFN invocation.
 These are development milestones. The first `v0.1.0` release
 is reserved for SoC integration; completing M2 does not constitute that release.
 
@@ -39,6 +42,14 @@ is reserved for SoC integration; completing M2 does not constitute that release.
 - **Complete FFN regions in GGML:** eligible same-split FFNs use one VM call,
   with live legality checks, allocation dependencies, layer-specific weight
   caches, member fallback and explicit region execution traces.
+- **Optional static placement:** profile admission through the existing GGML
+  scheduler, with explicit MAC, boundary-volume and FFN padding limits.
+  Cached decisions include reasons and runtime evidence; upstream llama.cpp
+  remains unmodified. See the [policy and acceptance report](docs/m6-static-placement.md).
+- **Optional writable FFN residency:** retain private intermediates in simulator
+  DDR across dispatches within one invocation, with a byte budget, import
+  coherence checks and final output synchronization. See the
+  [contract and acceptance report](docs/m6-intermediate-residency.md).
 - **Persistent C++ runtime:** VM/device lifetime management, tensor ABI checks,
   module reuse, and an opt-in immutable model-weight cache.
 - **A real model path:** llama.cpp loads GGUF, tokenizes the prompt, builds
@@ -534,6 +545,7 @@ The script prints its new `build/m2-results/runner-*` directory and writes
 | `logits.f32` | Little-endian F32 logits, one row per inference step |
 | `steps.jsonl` | Per-step argmax, timing, placement counts, and runtime statistics |
 | `trace.jsonl` | Tensor metadata, node placement, dispatches, and instructions |
+| `placement.json` | Opt-in static policy, cached profile decisions, reasons, and planning statistics |
 | `profiles.tsv` | Static matmul shapes and expected VMFB filenames |
 
 Output directories must be new. The example uses `mktemp` to preserve earlier
@@ -570,8 +582,10 @@ cmake -S . -B build/m1 \
 ctest --test-dir build/m1 --output-on-failure
 ~~~
 
-Expect five passing tests: three M1 shapes, `m2_adapter_boundaries`, and
-`m3_ffn_planner`.
+Expect ten passing tests: three M1 shapes, `m2_adapter_boundaries`,
+`m3_ffn_planner`, `m6_weight_readback_aliases`, `m6_weight_residency_policy`,
+`m6_buffer_pool_lifetimes`, `m6_static_placement_policy`, and
+`m6_intermediate_residency`.
 The adapter suite runs 23 isolated cases with 95 checks covering capability
 queries, CPU routing, mixed graphs, mutable/immutable weights, cache reuse,
 and failure propagation. CTest registers artifact-dependent tests only after
@@ -667,6 +681,57 @@ Decode M=1 stays exact; prefill can reuse a larger capacity. The
 weight invalidation. These policies have profile-dependent costs; exact/native
 remains the default. The [combined acceptance](docs/m5-optimization-test-report.md)
 includes CPU/StableHLO/Coral checks and compiler-free deployment.
+
+### M6 memory baseline
+
+The [step 1 case studies](docs/m6-memory-report.md) separate host copies, HAL
+allocations and actual simulator API transfers, with per-dispatch diagrams and
+reproduction commands. The [memory contracts](docs/m6-memory-contracts.md)
+define ownership and invalidation requirements. Diagnostics are opt-in; memory
+pooling and immutable residency are not enabled by this step.
+
+The next independent gate, [immutable FFN weight readback](docs/m6-weight-readback.md),
+adds `--ffn-weight-readback skip` to both Coral runners. It is disabled by default
+and retains no weight reuse across dispatches. It removes the three prepared
+weights' simulator readbacks while preserving their uploads and all activation
+and workspace synchronization. The guide includes the API, reproduction command,
+alias/lifecycle checks and measured results.
+
+[Budgeted FFN weight residency](docs/m6-weight-residency.md) now adds
+`--weight-residency-bytes N` and `--weight-residency-policy pin-first|lru`.
+It requires readback skipping and defaults to zero bytes. The device owns
+aligned resident allocations, checks snapshot generation/layout, and retires
+entries on replacement or release. Activation/workspace staging stays unchanged.
+The report compares constrained and full budgets and includes actual transfer
+counts, numerical controls and simulator timings.
+
+[Staging/output pools](docs/m6-buffer-pools.md) add independent
+`--host-buffer-pool-bytes N` and `--hal-buffer-cache on` options, both disabled
+by default. Host result leases preserve ownership across later calls and resets;
+the HAL path uses IREE's existing caching allocator. The report separates
+logical requests from physical allocations and documents the memory/latency
+tradeoffs. Pooling does not eliminate simulator staging transfers.
+
+[Static placement](docs/m6-static-placement.md) adds optional
+`--placement-policy FILE`. The existing GGML scheduler routes declined member
+profiles to CPU; a separate post-split check selects complete FFN versus member
+execution. The [example policy](docs/placement-selective.example.json) is a
+demonstration, not a hardware-calibrated optimum. Every run writes
+`placement.json`, including an explicit disabled marker when no policy is used.
+The report covers planning overhead, actual mixed backend ownership, AOT/JIT,
+bucket rejection, numerical checks and simulator transfer/performance evidence.
+
+[Writable FFN intermediates](docs/m6-intermediate-residency.md) add
+`--intermediate-residency-bytes N` to both runners. Default `0` disables the
+optimization; positive budgets require `--ffn-weight-readback skip` and are
+rounded down to 64-byte alignment (maximum 128 MiB). During one validated FFN,
+admitted VM allocations retain stable DDR addresses and skip repeated uploads
+and immediate readbacks. The returned output is synchronized before publication;
+other private dirty data is discarded at scope exit. Insufficient capacity
+streams safely. The tested 256 KiB budget covers both native and P1 workspaces;
+it is a capacity example, not a universal recommendation. No llama.cpp patch is
+required. The report includes standalone, full-model, JIT, lifecycle and measured
+traffic/performance evidence.
 
 ### Performance measurements
 
@@ -781,7 +846,8 @@ will be assigned separately from development milestones.
 
 Original work is licensed under the [MIT License](LICENSE). Referenced and
 downloaded upstream projects and models retain their respective licenses;
-this repository does not relicense third-party materials.
+this repository does not relicense third-party materials. The adapted CoralNPU
+dispatch protocol retains Apache-2.0; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
 M3 development: [interface and semantic contract](docs/m3-contracts.md) and
 [upstream graph integration](docs/m3-graph-export.md), plus

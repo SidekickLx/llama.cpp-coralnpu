@@ -1,0 +1,5285 @@
+{
+  "schema": "coral.m6.buffer-pools.evidence.v1",
+  "status": "passed",
+  "llama_revision": "9fba51d2c9a1b5cb5f0c47986c031334e2d7663a",
+  "standalone": [
+    {
+      "case": "native-m1-b1-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 2793472,
+        "hal_backing_bytes_peak": 265408,
+        "hal_requested_bytes_peak": 265408,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 133056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b1-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 2793472,
+        "hal_backing_bytes_peak": 265408,
+        "hal_requested_bytes_peak": 265408,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 133056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 256,
+        "host_pool_idle_peak_bytes": 256,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b1-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 265408,
+        "hal_backing_bytes_peak": 265408,
+        "hal_requested_bytes_peak": 265408,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 133056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b1-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 265408,
+        "hal_backing_bytes_peak": 265408,
+        "hal_requested_bytes_peak": 265408,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 133056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 256,
+        "host_pool_idle_peak_bytes": 256,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b8-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.682209014892578e-07,
+          "max_relative_error_nonzero_reference": 3.223846169563714e-05,
+          "max_tolerance_ratio": 0.0020669276691063763,
+          "rmse": 8.652963787304607e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 4.041944061919349e-06,
+          "max_tolerance_ratio": 0.0009540406586233315,
+          "rmse": 4.329664084839138e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b8-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.682209014892578e-07,
+          "max_relative_error_nonzero_reference": 3.223846169563714e-05,
+          "max_tolerance_ratio": 0.0020669276691063763,
+          "rmse": 8.652963787304607e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 4.041944061919349e-06,
+          "max_tolerance_ratio": 0.0009540406586233315,
+          "rmse": 4.329664084839138e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b8-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.682209014892578e-07,
+          "max_relative_error_nonzero_reference": 3.223846169563714e-05,
+          "max_tolerance_ratio": 0.0020669276691063763,
+          "rmse": 8.652963787304607e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 4.041944061919349e-06,
+          "max_tolerance_ratio": 0.0009540406586233315,
+          "rmse": 4.329664084839138e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m1-b8-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.682209014892578e-07,
+          "max_relative_error_nonzero_reference": 3.223846169563714e-05,
+          "max_tolerance_ratio": 0.0020669276691063763,
+          "rmse": 8.652963787304607e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 4.041944061919349e-06,
+          "max_tolerance_ratio": 0.0009540406586233315,
+          "rmse": 4.329664084839138e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b5-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 297216,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b5-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 297216,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 1280,
+        "host_pool_idle_peak_bytes": 1280,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b5-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 141568,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b5-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 141568,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 1280,
+        "host_pool_idle_peak_bytes": 1280,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b8-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b8-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b8-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "native-m5-b8-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 8.344650268554688e-07,
+          "max_relative_error_nonzero_reference": 6.583533016418077e-05,
+          "max_tolerance_ratio": 0.0038817029940462437,
+          "rmse": 1.3219752083363448e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 3.5762786865234375e-07,
+          "max_relative_error_nonzero_reference": 3.762408108407519e-05,
+          "max_tolerance_ratio": 0.001391506273536459,
+          "rmse": 7.266882852228586e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b1-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 165632,
+        "hal_backing_bytes_peak": 134016,
+        "hal_requested_bytes_peak": 134016,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 1664,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b1-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 165632,
+        "hal_backing_bytes_peak": 134016,
+        "hal_requested_bytes_peak": 134016,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 1664,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 256,
+        "host_pool_idle_peak_bytes": 256,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b1-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 134016,
+        "hal_backing_bytes_peak": 134016,
+        "hal_requested_bytes_peak": 134016,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 1664,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b1-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 134016,
+        "hal_backing_bytes_peak": 134016,
+        "hal_requested_bytes_peak": 134016,
+        "hal_host_bytes_peak": 132352,
+        "hal_device_bytes_peak": 1664,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 256,
+        "host_pool_idle_peak_bytes": 256,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 256,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.980232238769531e-07,
+          "max_relative_error_nonzero_reference": 2.9741116071327217e-05,
+          "max_tolerance_ratio": 0.0022965862990070845,
+          "rmse": 8.834613828355104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 1.1920928955078125e-07,
+          "max_relative_error_nonzero_reference": 8.016522389473376e-06,
+          "max_tolerance_ratio": 0.0010221864199535695,
+          "rmse": 5.058089159717217e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b8-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 3.7989924345563014e-05,
+          "max_tolerance_ratio": 0.0018731848692274615,
+          "rmse": 9.233848751949352e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 7.450580596923828e-08,
+          "max_relative_error_nonzero_reference": 4.54078029374005e-06,
+          "max_tolerance_ratio": 0.0006505949671456698,
+          "rmse": 2.1000627102846027e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b8-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 3.7989924345563014e-05,
+          "max_tolerance_ratio": 0.0018731848692274615,
+          "rmse": 9.233848751949352e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 7.450580596923828e-08,
+          "max_relative_error_nonzero_reference": 4.54078029374005e-06,
+          "max_tolerance_ratio": 0.0006505949671456698,
+          "rmse": 2.1000627102846027e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b8-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 3.7989924345563014e-05,
+          "max_tolerance_ratio": 0.0018731848692274615,
+          "rmse": 9.233848751949352e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 7.450580596923828e-08,
+          "max_relative_error_nonzero_reference": 4.54078029374005e-06,
+          "max_tolerance_ratio": 0.0006505949671456698,
+          "rmse": 2.1000627102846027e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m1-b8-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 3.7989924345563014e-05,
+          "max_tolerance_ratio": 0.0018731848692274615,
+          "rmse": 9.233848751949352e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 64,
+          "max_abs_error": 7.450580596923828e-08,
+          "max_relative_error_nonzero_reference": 4.54078029374005e-06,
+          "max_tolerance_ratio": 0.0006505949671456698,
+          "rmse": 2.1000627102846027e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b5-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 297216,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.33827886969157e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0012244060865226562,
+          "rmse": 4.573963957565315e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b5-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 297216,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 1280,
+        "host_pool_idle_peak_bytes": 1280,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.33827886969157e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0012244060865226562,
+          "rmse": 4.573963957565315e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b5-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 141568,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 20,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.33827886969157e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0012244060865226562,
+          "rmse": 4.573963957565315e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b5-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 141568,
+        "hal_backing_bytes_peak": 141568,
+        "hal_requested_bytes_peak": 141568,
+        "hal_host_bytes_peak": 133376,
+        "hal_device_bytes_peak": 8192,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 1,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 1280,
+        "host_pool_idle_peak_bytes": 1280,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 1280,
+        "host_pool_requests": 20,
+        "host_pool_reuses": 19
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.33827886969157e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0012244060865226562,
+          "rmse": 4.573963957565315e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b8-off",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.359903583779904e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0010599420831746622,
+          "rmse": 3.9169216977577104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b8-host",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.359903583779904e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0010599420831746622,
+          "rmse": 3.9169216977577104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b8-hal",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.359903583779904e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0010599420831746622,
+          "rmse": 3.9169216977577104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    },
+    {
+      "case": "transposed-m5-b8-both",
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      },
+      "numerical": [
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 6.556510925292969e-07,
+          "max_relative_error_nonzero_reference": 9.509547690381667e-05,
+          "max_tolerance_ratio": 0.003424987478182354,
+          "rmse": 1.359903583779904e-07,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        },
+        {
+          "status": "passed",
+          "elements": 320,
+          "max_abs_error": 2.384185791015625e-07,
+          "max_relative_error_nonzero_reference": 1.4713269654611208e-05,
+          "max_tolerance_ratio": 0.0010599420831746622,
+          "rmse": 3.9169216977577104e-08,
+          "failed_count": 0,
+          "first_failing_indices": [],
+          "atol": 0.0001,
+          "rtol": 0.0001
+        }
+      ]
+    }
+  ],
+  "lifecycle_profiles": 16,
+  "long_runs": {
+    "long-off-20": {
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 44,
+        "hal_backing_allocated_bytes": 395264,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 40,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 0
+      }
+    },
+    "long-off-100": {
+      "allocations": {
+        "hal_allocation_requests": 204,
+        "hal_backing_allocations": 204,
+        "hal_backing_allocated_bytes": 1439744,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 200,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 0,
+        "host_pool_idle_peak_bytes": 0,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 200,
+        "host_pool_reuses": 0
+      }
+    },
+    "long-both-20": {
+      "allocations": {
+        "hal_allocation_requests": 44,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 40,
+        "host_pool_reuses": 38
+      }
+    },
+    "long-both-100": {
+      "allocations": {
+        "hal_allocation_requests": 204,
+        "hal_backing_allocations": 6,
+        "hal_backing_allocated_bytes": 147200,
+        "hal_backing_bytes_peak": 147200,
+        "hal_requested_bytes_peak": 147200,
+        "hal_host_bytes_peak": 134144,
+        "hal_device_bytes_peak": 13056,
+        "live_hal_allocations_at_exit": 0
+      },
+      "host_pool": {
+        "host_pool_allocations": 2,
+        "host_pool_detached": 0,
+        "host_pool_idle_bytes": 4096,
+        "host_pool_idle_peak_bytes": 4096,
+        "host_pool_leased_bytes": 0,
+        "host_pool_leased_peak_bytes": 4096,
+        "host_pool_requests": 200,
+        "host_pool_reuses": 198
+      }
+    }
+  },
+  "scheduler": [
+    "scheduler-native-mutable",
+    "scheduler-native-immutable",
+    "scheduler-native-weight-generation",
+    "scheduler-native-external-consumer",
+    "scheduler-native-external-view",
+    "scheduler-native-callbacks",
+    "scheduler-native-callback-subdivision",
+    "scheduler-native-stale-metadata",
+    "scheduler-native-disabled",
+    "scheduler-transposed-mutable",
+    "scheduler-transposed-immutable",
+    "scheduler-transposed-weight-generation",
+    "scheduler-transposed-external-consumer",
+    "scheduler-transposed-external-view",
+    "scheduler-transposed-callbacks",
+    "scheduler-transposed-callback-subdivision",
+    "scheduler-transposed-stale-metadata",
+    "scheduler-transposed-disabled"
+  ],
+  "model": {
+    "native": {
+      "keep-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 19612672,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 1.7058,
+          "invoke_ms": 162.443
+        }
+      },
+      "keep-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 19612672,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4824,
+          "invoke_ms": 162.421
+        }
+      },
+      "keep-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 19612672,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5346,
+          "invoke_ms": 161.983
+        }
+      },
+      "keep-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 19612672,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4771,
+          "invoke_ms": 161.607
+        }
+      },
+      "keep-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 19612672,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4889,
+          "invoke_ms": 162.571
+        }
+      },
+      "zero-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.447,
+          "invoke_ms": 165.24
+        }
+      },
+      "zero-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4882,
+          "invoke_ms": 169.793
+        }
+      },
+      "zero-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4864,
+          "invoke_ms": 162.112
+        }
+      },
+      "zero-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5089,
+          "invoke_ms": 162.192
+        }
+      },
+      "zero-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 19612672,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4968,
+          "invoke_ms": 161.137
+        }
+      },
+      "full-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 17631232,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4399,
+          "invoke_ms": 163.426
+        }
+      },
+      "full-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 4504320,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 17631232,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4745,
+          "invoke_ms": 161.795
+        }
+      },
+      "full-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 17631232,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5653,
+          "invoke_ms": 162.632
+        }
+      },
+      "full-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 17631232,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4814,
+          "invoke_ms": 162.324
+        }
+      },
+      "full-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1341888,
+          "hal_backing_bytes_peak": 1341888,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 299712,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 8.58306884765625e-06,
+        "simulator_bytes": {
+          "firmware_write": 566304,
+          "control_write": 27808,
+          "payload_write": 17631232,
+          "control_read": 43008,
+          "payload_read": 16970752,
+          "scratch_zero_write": 32768
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 256,
+          "instruction_samples": 256,
+          "kernel_instructions": 1504628,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4953,
+          "invoke_ms": 164.299
+        }
+      }
+    },
+    "transposed": {
+      "keep-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 6931456,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 1.9586,
+          "invoke_ms": 141.14
+        }
+      },
+      "keep-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 6931456,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.515,
+          "invoke_ms": 135.765
+        }
+      },
+      "keep-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 6931456,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5325,
+          "invoke_ms": 134.224
+        }
+      },
+      "keep-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 6931456,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5086,
+          "invoke_ms": 133.651
+        }
+      },
+      "keep-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 6931456,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 0,
+          "ffn_weight_readback_bytes_saved": 0,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4871,
+          "invoke_ms": 136.047
+        }
+      },
+      "zero-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5166,
+          "invoke_ms": 134.884
+        }
+      },
+      "zero-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5173,
+          "invoke_ms": 135.484
+        }
+      },
+      "zero-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5172,
+          "invoke_ms": 133.643
+        }
+      },
+      "zero-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4889,
+          "invoke_ms": 134.224
+        }
+      },
+      "zero-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 6931456,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 0,
+          "ffn_weight_upload_bytes_saved": 0,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 0,
+          "weight_resident_peak_bytes": 0,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4838,
+          "invoke_ms": 133.298
+        }
+      },
+      "full-off": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 4950016,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5145,
+          "invoke_ms": 136.534
+        }
+      },
+      "full-host": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 231,
+          "hal_backing_allocated_bytes": 2402048,
+          "hal_backing_bytes_peak": 1175296,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 133120,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 4950016,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4743,
+          "invoke_ms": 141.151
+        }
+      },
+      "full-hal": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 4950016,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 104,
+          "host_pool_reuses": 0,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 0,
+          "host_pool_idle_peak_bytes": 0,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.5239,
+          "invoke_ms": 133.289
+        }
+      },
+      "full-both": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 4950016,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 2,
+          "host_pool_reuses": 102,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 3328,
+          "host_pool_idle_peak_bytes": 3328,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4877,
+          "invoke_ms": 133.058
+        }
+      },
+      "full-tiny": {
+        "allocations": {
+          "hal_allocation_requests": 231,
+          "hal_backing_allocations": 53,
+          "hal_backing_allocated_bytes": 1210496,
+          "hal_backing_bytes_peak": 1210496,
+          "hal_requested_bytes_peak": 1175296,
+          "hal_host_bytes_peak": 1042176,
+          "hal_device_bytes_peak": 168320,
+          "live_hal_allocations_at_exit": 0
+        },
+        "host_pool": {
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128
+        },
+        "bit_identical_logits": true,
+        "max_abs_logit_error_vs_cpu": 1.1444091796875e-05,
+        "simulator_bytes": {
+          "firmware_write": 490912,
+          "control_write": 22944,
+          "payload_write": 4950016,
+          "control_read": 34944,
+          "payload_read": 4289536,
+          "scratch_zero_write": 163840
+        },
+        "stats": {
+          "graph_calls": 84,
+          "graph_optimizations": 126,
+          "ffn_candidates": 30,
+          "ffn_preparation_plans": 30,
+          "ffn_rejections": 0,
+          "jit_requests": 0,
+          "jit_worker_launches": 0,
+          "jit_compilations": 0,
+          "jit_disk_hits": 0,
+          "jit_recoveries": 0,
+          "jit_ms": 0,
+          "jit_initialization_ms": 0,
+          "ffn_module_cache_hits": 18,
+          "ffn_calls": 20,
+          "ffn_members_skipped": 80,
+          "ffn_missing_artifacts": 0,
+          "ffn_guard_rejections": 0,
+          "ffn_weight_preparations": 5,
+          "ffn_weight_cache_hits": 15,
+          "matmuls": 84,
+          "pointwise_calls": 0,
+          "weight_preparations": 21,
+          "weight_cache_hits": 63,
+          "failures": 0,
+          "module_loads": 7,
+          "calls_completed": 104,
+          "coral_dispatches": 208,
+          "instruction_samples": 208,
+          "kernel_instructions": 1008044,
+          "host_executable_load_attempts": 0,
+          "failed_dispatches": 0,
+          "observer_errors": 0,
+          "binding_allocations": 43,
+          "ffn_padded_rows": 0,
+          "ffn_cropped_rows": 0,
+          "ffn_boundary_ms": 0,
+          "weight_cache_resets": 0,
+          "ffn_weight_readbacks_skipped": 60,
+          "ffn_weight_readback_bytes_saved": 2641920,
+          "ffn_weight_uploads_avoided": 45,
+          "ffn_weight_upload_bytes_saved": 1981440,
+          "weight_residency_evictions": 0,
+          "weight_residency_invalidations": 0,
+          "weight_resident_bytes": 660480,
+          "weight_resident_peak_bytes": 660480,
+          "host_pool_requests": 104,
+          "host_pool_allocations": 75,
+          "host_pool_reuses": 29,
+          "host_pool_detached": 0,
+          "host_pool_leased_bytes": 0,
+          "host_pool_leased_peak_bytes": 2048,
+          "host_pool_idle_bytes": 128,
+          "host_pool_idle_peak_bytes": 128,
+          "logical_upload_bytes": 1088512,
+          "logical_download_bytes": 48128,
+          "module_load_ms": 0.4901,
+          "invoke_ms": 133.116
+        }
+      }
+    }
+  },
+  "timing": {
+    "native": {
+      "off": {
+        "samples": [
+          {
+            "prefill_ms": 67.634,
+            "decode_ms_per_token": 26.859966666666665
+          },
+          {
+            "prefill_ms": 68.1725,
+            "decode_ms_per_token": 26.736833333333333
+          },
+          {
+            "prefill_ms": 67.8092,
+            "decode_ms_per_token": 27.000899999999998
+          },
+          {
+            "prefill_ms": 67.5448,
+            "decode_ms_per_token": 26.6379
+          },
+          {
+            "prefill_ms": 69.8939,
+            "decode_ms_per_token": 27.054466666666666
+          },
+          {
+            "prefill_ms": 68.183,
+            "decode_ms_per_token": 26.829833333333333
+          },
+          {
+            "prefill_ms": 67.3032,
+            "decode_ms_per_token": 26.5679
+          },
+          {
+            "prefill_ms": 67.3083,
+            "decode_ms_per_token": 26.63233333333333
+          },
+          {
+            "prefill_ms": 67.6347,
+            "decode_ms_per_token": 26.8949
+          },
+          {
+            "prefill_ms": 68.0887,
+            "decode_ms_per_token": 27.050833333333333
+          },
+          {
+            "prefill_ms": 70.1191,
+            "decode_ms_per_token": 27.7228
+          },
+          {
+            "prefill_ms": 67.3111,
+            "decode_ms_per_token": 26.6439
+          },
+          {
+            "prefill_ms": 68.7181,
+            "decode_ms_per_token": 26.673666666666666
+          },
+          {
+            "prefill_ms": 68.2689,
+            "decode_ms_per_token": 27.3902
+          },
+          {
+            "prefill_ms": 67.3762,
+            "decode_ms_per_token": 26.509566666666668
+          },
+          {
+            "prefill_ms": 67.6262,
+            "decode_ms_per_token": 27.1093
+          },
+          {
+            "prefill_ms": 67.9844,
+            "decode_ms_per_token": 27.122433333333333
+          },
+          {
+            "prefill_ms": 67.9145,
+            "decode_ms_per_token": 27.4839
+          },
+          {
+            "prefill_ms": 67.409,
+            "decode_ms_per_token": 26.623566666666665
+          },
+          {
+            "prefill_ms": 69.3014,
+            "decode_ms_per_token": 27.310933333333335
+          },
+          {
+            "prefill_ms": 67.3,
+            "decode_ms_per_token": 26.61093333333333
+          },
+          {
+            "prefill_ms": 67.2616,
+            "decode_ms_per_token": 26.688166666666667
+          },
+          {
+            "prefill_ms": 67.626,
+            "decode_ms_per_token": 26.645266666666664
+          },
+          {
+            "prefill_ms": 67.5884,
+            "decode_ms_per_token": 26.7031
+          }
+        ],
+        "median_prefill_ms": 67.63435,
+        "median_decode_ms_per_token": 26.78333333333333
+      },
+      "host": {
+        "samples": [
+          {
+            "prefill_ms": 67.5471,
+            "decode_ms_per_token": 26.871366666666667
+          },
+          {
+            "prefill_ms": 67.8324,
+            "decode_ms_per_token": 26.8012
+          },
+          {
+            "prefill_ms": 69.378,
+            "decode_ms_per_token": 28.000666666666667
+          },
+          {
+            "prefill_ms": 67.2088,
+            "decode_ms_per_token": 26.751133333333332
+          },
+          {
+            "prefill_ms": 69.3948,
+            "decode_ms_per_token": 26.7187
+          },
+          {
+            "prefill_ms": 67.9387,
+            "decode_ms_per_token": 26.870366666666666
+          },
+          {
+            "prefill_ms": 67.5052,
+            "decode_ms_per_token": 26.8237
+          },
+          {
+            "prefill_ms": 67.2101,
+            "decode_ms_per_token": 26.6631
+          },
+          {
+            "prefill_ms": 67.3232,
+            "decode_ms_per_token": 26.620733333333334
+          },
+          {
+            "prefill_ms": 67.6678,
+            "decode_ms_per_token": 26.854733333333332
+          },
+          {
+            "prefill_ms": 67.7289,
+            "decode_ms_per_token": 27.1376
+          },
+          {
+            "prefill_ms": 67.2112,
+            "decode_ms_per_token": 27.64313333333333
+          },
+          {
+            "prefill_ms": 67.5028,
+            "decode_ms_per_token": 26.7487
+          },
+          {
+            "prefill_ms": 69.253,
+            "decode_ms_per_token": 27.876
+          },
+          {
+            "prefill_ms": 68.0987,
+            "decode_ms_per_token": 27.0573
+          },
+          {
+            "prefill_ms": 67.4969,
+            "decode_ms_per_token": 26.664
+          },
+          {
+            "prefill_ms": 68.1695,
+            "decode_ms_per_token": 27.0308
+          },
+          {
+            "prefill_ms": 67.8416,
+            "decode_ms_per_token": 26.841266666666666
+          },
+          {
+            "prefill_ms": 67.5483,
+            "decode_ms_per_token": 26.761433333333333
+          },
+          {
+            "prefill_ms": 69.8767,
+            "decode_ms_per_token": 27.5696
+          },
+          {
+            "prefill_ms": 67.3904,
+            "decode_ms_per_token": 26.503633333333333
+          },
+          {
+            "prefill_ms": 67.5563,
+            "decode_ms_per_token": 26.7002
+          },
+          {
+            "prefill_ms": 67.8987,
+            "decode_ms_per_token": 26.652166666666666
+          },
+          {
+            "prefill_ms": 67.299,
+            "decode_ms_per_token": 26.7965
+          }
+        ],
+        "median_prefill_ms": 67.61205,
+        "median_decode_ms_per_token": 26.81245
+      },
+      "hal": {
+        "samples": [
+          {
+            "prefill_ms": 67.3563,
+            "decode_ms_per_token": 26.832033333333335
+          },
+          {
+            "prefill_ms": 67.7781,
+            "decode_ms_per_token": 26.766166666666667
+          },
+          {
+            "prefill_ms": 67.6262,
+            "decode_ms_per_token": 26.571066666666667
+          },
+          {
+            "prefill_ms": 67.4704,
+            "decode_ms_per_token": 26.641333333333336
+          },
+          {
+            "prefill_ms": 67.9197,
+            "decode_ms_per_token": 26.922366666666665
+          },
+          {
+            "prefill_ms": 70.7805,
+            "decode_ms_per_token": 28.2288
+          },
+          {
+            "prefill_ms": 67.6912,
+            "decode_ms_per_token": 26.617333333333335
+          },
+          {
+            "prefill_ms": 67.0916,
+            "decode_ms_per_token": 26.6148
+          },
+          {
+            "prefill_ms": 67.3253,
+            "decode_ms_per_token": 26.8515
+          },
+          {
+            "prefill_ms": 67.6124,
+            "decode_ms_per_token": 26.649333333333335
+          },
+          {
+            "prefill_ms": 68.2893,
+            "decode_ms_per_token": 26.865366666666667
+          },
+          {
+            "prefill_ms": 70.4242,
+            "decode_ms_per_token": 28.148033333333334
+          },
+          {
+            "prefill_ms": 67.1048,
+            "decode_ms_per_token": 26.578166666666668
+          },
+          {
+            "prefill_ms": 67.6579,
+            "decode_ms_per_token": 26.861433333333334
+          },
+          {
+            "prefill_ms": 68.0782,
+            "decode_ms_per_token": 27.0367
+          },
+          {
+            "prefill_ms": 67.4238,
+            "decode_ms_per_token": 26.734466666666666
+          },
+          {
+            "prefill_ms": 68.6513,
+            "decode_ms_per_token": 26.8215
+          },
+          {
+            "prefill_ms": 67.786,
+            "decode_ms_per_token": 27.1231
+          },
+          {
+            "prefill_ms": 71.7409,
+            "decode_ms_per_token": 28.681766666666668
+          },
+          {
+            "prefill_ms": 67.8707,
+            "decode_ms_per_token": 27.026566666666668
+          },
+          {
+            "prefill_ms": 67.4386,
+            "decode_ms_per_token": 26.528233333333333
+          },
+          {
+            "prefill_ms": 67.0925,
+            "decode_ms_per_token": 26.563299999999998
+          },
+          {
+            "prefill_ms": 67.8247,
+            "decode_ms_per_token": 27.5057
+          },
+          {
+            "prefill_ms": 67.8213,
+            "decode_ms_per_token": 26.8828
+          }
+        ],
+        "median_prefill_ms": 67.73464999999999,
+        "median_decode_ms_per_token": 26.84176666666667
+      },
+      "both": {
+        "samples": [
+          {
+            "prefill_ms": 68.4241,
+            "decode_ms_per_token": 27.1377
+          },
+          {
+            "prefill_ms": 67.4877,
+            "decode_ms_per_token": 26.6952
+          },
+          {
+            "prefill_ms": 67.3682,
+            "decode_ms_per_token": 26.764333333333333
+          },
+          {
+            "prefill_ms": 67.9255,
+            "decode_ms_per_token": 27.045633333333335
+          },
+          {
+            "prefill_ms": 67.9805,
+            "decode_ms_per_token": 26.756766666666667
+          },
+          {
+            "prefill_ms": 69.6365,
+            "decode_ms_per_token": 26.672
+          },
+          {
+            "prefill_ms": 68.0924,
+            "decode_ms_per_token": 26.895466666666668
+          },
+          {
+            "prefill_ms": 68.3681,
+            "decode_ms_per_token": 26.897466666666666
+          },
+          {
+            "prefill_ms": 67.8909,
+            "decode_ms_per_token": 26.813666666666666
+          },
+          {
+            "prefill_ms": 68.022,
+            "decode_ms_per_token": 26.6654
+          },
+          {
+            "prefill_ms": 67.1952,
+            "decode_ms_per_token": 26.987333333333336
+          },
+          {
+            "prefill_ms": 67.827,
+            "decode_ms_per_token": 27.04126666666667
+          },
+          {
+            "prefill_ms": 67.3872,
+            "decode_ms_per_token": 26.71323333333333
+          },
+          {
+            "prefill_ms": 70.6819,
+            "decode_ms_per_token": 26.566466666666667
+          },
+          {
+            "prefill_ms": 68.2216,
+            "decode_ms_per_token": 26.8035
+          },
+          {
+            "prefill_ms": 68.4015,
+            "decode_ms_per_token": 26.750733333333333
+          },
+          {
+            "prefill_ms": 69.3578,
+            "decode_ms_per_token": 27.979433333333333
+          },
+          {
+            "prefill_ms": 68.7893,
+            "decode_ms_per_token": 27.3451
+          },
+          {
+            "prefill_ms": 73.2659,
+            "decode_ms_per_token": 29.438233333333333
+          },
+          {
+            "prefill_ms": 67.5361,
+            "decode_ms_per_token": 26.6719
+          },
+          {
+            "prefill_ms": 67.6637,
+            "decode_ms_per_token": 26.8655
+          },
+          {
+            "prefill_ms": 67.2201,
+            "decode_ms_per_token": 26.567433333333334
+          },
+          {
+            "prefill_ms": 67.983,
+            "decode_ms_per_token": 26.874133333333333
+          },
+          {
+            "prefill_ms": 67.4482,
+            "decode_ms_per_token": 26.692866666666667
+          }
+        ],
+        "median_prefill_ms": 67.98175,
+        "median_decode_ms_per_token": 26.80858333333333
+      }
+    },
+    "transposed": {
+      "off": {
+        "samples": [
+          {
+            "prefill_ms": 71.7766,
+            "decode_ms_per_token": 17.403666666666666
+          },
+          {
+            "prefill_ms": 72.1029,
+            "decode_ms_per_token": 17.219533333333334
+          },
+          {
+            "prefill_ms": 72.1607,
+            "decode_ms_per_token": 17.351866666666666
+          },
+          {
+            "prefill_ms": 72.4397,
+            "decode_ms_per_token": 17.40886666666667
+          },
+          {
+            "prefill_ms": 71.7418,
+            "decode_ms_per_token": 17.421566666666667
+          },
+          {
+            "prefill_ms": 72.5915,
+            "decode_ms_per_token": 17.390733333333333
+          },
+          {
+            "prefill_ms": 71.1304,
+            "decode_ms_per_token": 17.207533333333334
+          },
+          {
+            "prefill_ms": 72.5936,
+            "decode_ms_per_token": 18.0038
+          },
+          {
+            "prefill_ms": 72.0935,
+            "decode_ms_per_token": 17.209266666666664
+          },
+          {
+            "prefill_ms": 71.8349,
+            "decode_ms_per_token": 17.366333333333333
+          },
+          {
+            "prefill_ms": 71.7977,
+            "decode_ms_per_token": 17.295866666666665
+          },
+          {
+            "prefill_ms": 71.7637,
+            "decode_ms_per_token": 17.1009
+          },
+          {
+            "prefill_ms": 72.7726,
+            "decode_ms_per_token": 17.340233333333334
+          },
+          {
+            "prefill_ms": 74.4136,
+            "decode_ms_per_token": 17.937566666666665
+          },
+          {
+            "prefill_ms": 72.0877,
+            "decode_ms_per_token": 17.2189
+          },
+          {
+            "prefill_ms": 72.3467,
+            "decode_ms_per_token": 17.354933333333335
+          },
+          {
+            "prefill_ms": 74.2021,
+            "decode_ms_per_token": 17.654799999999998
+          },
+          {
+            "prefill_ms": 72.8089,
+            "decode_ms_per_token": 17.238333333333333
+          },
+          {
+            "prefill_ms": 72.1482,
+            "decode_ms_per_token": 17.229133333333333
+          },
+          {
+            "prefill_ms": 71.6056,
+            "decode_ms_per_token": 17.142666666666667
+          },
+          {
+            "prefill_ms": 71.2454,
+            "decode_ms_per_token": 17.104366666666667
+          },
+          {
+            "prefill_ms": 74.7598,
+            "decode_ms_per_token": 17.2269
+          },
+          {
+            "prefill_ms": 73.9665,
+            "decode_ms_per_token": 18.01953333333333
+          },
+          {
+            "prefill_ms": 71.7914,
+            "decode_ms_per_token": 17.135566666666666
+          }
+        ],
+        "median_prefill_ms": 72.12555,
+        "median_decode_ms_per_token": 17.31805
+      },
+      "host": {
+        "samples": [
+          {
+            "prefill_ms": 71.6169,
+            "decode_ms_per_token": 17.196133333333332
+          },
+          {
+            "prefill_ms": 76.9405,
+            "decode_ms_per_token": 17.756333333333334
+          },
+          {
+            "prefill_ms": 71.832,
+            "decode_ms_per_token": 17.217333333333332
+          },
+          {
+            "prefill_ms": 72.1421,
+            "decode_ms_per_token": 17.284666666666666
+          },
+          {
+            "prefill_ms": 72.7825,
+            "decode_ms_per_token": 17.350366666666666
+          },
+          {
+            "prefill_ms": 72.2126,
+            "decode_ms_per_token": 17.223533333333332
+          },
+          {
+            "prefill_ms": 71.7479,
+            "decode_ms_per_token": 17.124533333333332
+          },
+          {
+            "prefill_ms": 74.096,
+            "decode_ms_per_token": 17.876
+          },
+          {
+            "prefill_ms": 74.6268,
+            "decode_ms_per_token": 17.624033333333333
+          },
+          {
+            "prefill_ms": 71.4221,
+            "decode_ms_per_token": 17.143233333333335
+          },
+          {
+            "prefill_ms": 71.6468,
+            "decode_ms_per_token": 17.2103
+          },
+          {
+            "prefill_ms": 71.7956,
+            "decode_ms_per_token": 17.128266666666665
+          },
+          {
+            "prefill_ms": 71.4569,
+            "decode_ms_per_token": 17.1419
+          },
+          {
+            "prefill_ms": 71.4996,
+            "decode_ms_per_token": 17.1112
+          },
+          {
+            "prefill_ms": 75.0554,
+            "decode_ms_per_token": 18.044966666666667
+          },
+          {
+            "prefill_ms": 71.7284,
+            "decode_ms_per_token": 17.448966666666667
+          },
+          {
+            "prefill_ms": 72.1155,
+            "decode_ms_per_token": 17.183333333333334
+          },
+          {
+            "prefill_ms": 71.5497,
+            "decode_ms_per_token": 17.059533333333334
+          },
+          {
+            "prefill_ms": 72.027,
+            "decode_ms_per_token": 17.256433333333334
+          },
+          {
+            "prefill_ms": 71.6186,
+            "decode_ms_per_token": 17.081
+          },
+          {
+            "prefill_ms": 71.5074,
+            "decode_ms_per_token": 17.562466666666666
+          },
+          {
+            "prefill_ms": 72.2649,
+            "decode_ms_per_token": 17.6107
+          },
+          {
+            "prefill_ms": 72.7594,
+            "decode_ms_per_token": 17.077366666666666
+          },
+          {
+            "prefill_ms": 73.3067,
+            "decode_ms_per_token": 17.437
+          }
+        ],
+        "median_prefill_ms": 71.92949999999999,
+        "median_decode_ms_per_token": 17.220433333333332
+      },
+      "hal": {
+        "samples": [
+          {
+            "prefill_ms": 72.2769,
+            "decode_ms_per_token": 17.5908
+          },
+          {
+            "prefill_ms": 72.2242,
+            "decode_ms_per_token": 17.293599999999998
+          },
+          {
+            "prefill_ms": 76.3069,
+            "decode_ms_per_token": 17.537066666666668
+          },
+          {
+            "prefill_ms": 73.1575,
+            "decode_ms_per_token": 17.264766666666667
+          },
+          {
+            "prefill_ms": 72.7479,
+            "decode_ms_per_token": 17.460366666666665
+          },
+          {
+            "prefill_ms": 72.1472,
+            "decode_ms_per_token": 17.233866666666668
+          },
+          {
+            "prefill_ms": 71.4204,
+            "decode_ms_per_token": 17.049733333333332
+          },
+          {
+            "prefill_ms": 71.9324,
+            "decode_ms_per_token": 17.137233333333334
+          },
+          {
+            "prefill_ms": 74.6697,
+            "decode_ms_per_token": 17.599333333333334
+          },
+          {
+            "prefill_ms": 72.0958,
+            "decode_ms_per_token": 17.193733333333334
+          },
+          {
+            "prefill_ms": 71.5972,
+            "decode_ms_per_token": 17.262533333333334
+          },
+          {
+            "prefill_ms": 71.9281,
+            "decode_ms_per_token": 17.058166666666665
+          },
+          {
+            "prefill_ms": 71.9655,
+            "decode_ms_per_token": 17.30056666666667
+          },
+          {
+            "prefill_ms": 71.3249,
+            "decode_ms_per_token": 17.0653
+          },
+          {
+            "prefill_ms": 71.3704,
+            "decode_ms_per_token": 17.0659
+          },
+          {
+            "prefill_ms": 72.1238,
+            "decode_ms_per_token": 17.194066666666668
+          },
+          {
+            "prefill_ms": 71.9128,
+            "decode_ms_per_token": 17.168433333333333
+          },
+          {
+            "prefill_ms": 71.5415,
+            "decode_ms_per_token": 17.144033333333333
+          },
+          {
+            "prefill_ms": 71.4799,
+            "decode_ms_per_token": 17.136466666666667
+          },
+          {
+            "prefill_ms": 71.7352,
+            "decode_ms_per_token": 17.21923333333333
+          },
+          {
+            "prefill_ms": 72.1528,
+            "decode_ms_per_token": 17.298733333333335
+          },
+          {
+            "prefill_ms": 72.2392,
+            "decode_ms_per_token": 18.1903
+          },
+          {
+            "prefill_ms": 71.4701,
+            "decode_ms_per_token": 17.124633333333332
+          },
+          {
+            "prefill_ms": 72.248,
+            "decode_ms_per_token": 17.122233333333334
+          }
+        ],
+        "median_prefill_ms": 72.03065000000001,
+        "median_decode_ms_per_token": 17.20665
+      },
+      "both": {
+        "samples": [
+          {
+            "prefill_ms": 76.4906,
+            "decode_ms_per_token": 18.015133333333335
+          },
+          {
+            "prefill_ms": 72.1369,
+            "decode_ms_per_token": 17.213733333333334
+          },
+          {
+            "prefill_ms": 71.8942,
+            "decode_ms_per_token": 17.1143
+          },
+          {
+            "prefill_ms": 71.8356,
+            "decode_ms_per_token": 17.125866666666667
+          },
+          {
+            "prefill_ms": 72.3679,
+            "decode_ms_per_token": 17.2444
+          },
+          {
+            "prefill_ms": 72.6892,
+            "decode_ms_per_token": 17.2576
+          },
+          {
+            "prefill_ms": 71.9173,
+            "decode_ms_per_token": 17.158133333333335
+          },
+          {
+            "prefill_ms": 71.6758,
+            "decode_ms_per_token": 17.087533333333333
+          },
+          {
+            "prefill_ms": 71.3104,
+            "decode_ms_per_token": 17.1011
+          },
+          {
+            "prefill_ms": 71.989,
+            "decode_ms_per_token": 17.123733333333334
+          },
+          {
+            "prefill_ms": 71.9822,
+            "decode_ms_per_token": 17.298466666666666
+          },
+          {
+            "prefill_ms": 72.0924,
+            "decode_ms_per_token": 17.223266666666667
+          },
+          {
+            "prefill_ms": 71.3367,
+            "decode_ms_per_token": 17.104233333333333
+          },
+          {
+            "prefill_ms": 71.2635,
+            "decode_ms_per_token": 17.054066666666667
+          },
+          {
+            "prefill_ms": 71.7945,
+            "decode_ms_per_token": 17.043833333333335
+          },
+          {
+            "prefill_ms": 74.5031,
+            "decode_ms_per_token": 17.897033333333333
+          },
+          {
+            "prefill_ms": 71.7939,
+            "decode_ms_per_token": 17.110166666666668
+          },
+          {
+            "prefill_ms": 72.1167,
+            "decode_ms_per_token": 17.1523
+          },
+          {
+            "prefill_ms": 72.6952,
+            "decode_ms_per_token": 17.521633333333334
+          },
+          {
+            "prefill_ms": 71.582,
+            "decode_ms_per_token": 17.104333333333333
+          },
+          {
+            "prefill_ms": 72.567,
+            "decode_ms_per_token": 17.164666666666665
+          },
+          {
+            "prefill_ms": 75.8212,
+            "decode_ms_per_token": 17.823999999999998
+          },
+          {
+            "prefill_ms": 73.6627,
+            "decode_ms_per_token": 18.017633333333333
+          },
+          {
+            "prefill_ms": 72.7223,
+            "decode_ms_per_token": 17.145433333333333
+          }
+        ],
+        "median_prefill_ms": 72.0407,
+        "median_decode_ms_per_token": 17.155216666666668
+      }
+    }
+  },
+  "rounds": 24,
+  "trace_negative_cases": 8,
+  "invalid_cli_cases": 3,
+  "aot_execve_count": 1,
+  "runner_sha256": "f3eae4098eaff8dea2be949699da6a756076001bd607c62166f4a9739efaaea7",
+  "trace_runner_sha256": "da0ffedad087ad4845b6c2cbf2e12ed883a0c3b50f62393ed9b4c8e6e24728b2",
+  "raw_evidence_directory": "build/m6-pools-results-5ad6bc29",
+  "base_commit": "26a015f86bd1be63369e2f69c90e25594b7e8a2f",
+  "ctest": {
+    "normal": {
+      "passed": 8,
+      "failed": 0
+    },
+    "memory_trace": {
+      "passed": 8,
+      "failed": 0
+    }
+  },
+  "previous_milestone": {
+    "evidence": "build/m6-residency-results-m0lasdbp",
+    "byte_identical_model_comparisons": 6
+  },
+  "source_sha256": {
+    "CMakeLists.txt": "8710ec7c6c158b07136e34e89d121fcf36277392121a47955bb27624863b31d9",
+    "src/ggml/ggml_coral.cc": "166ce4cc170933aa9f06680ebefcdf546b3dde9498b35c82aa26b63771d05279",
+    "src/ggml/llama_runner.cc": "b83189acce51348d55d57e4cd713da58f04256e42bf03f966b4a98c44b399853",
+    "src/runtime/ffn_runner.cc": "a2538f8ede3e390935015bf88f1a610724382d1bf4eea56da5bcf1de36f44d8d",
+    "src/runtime/ffn_runtime.h": "f8364c1980af1bca2d0220c31396ae63ec51d7f2c5a5f4ff05a82b8f3bea6c45",
+    "src/runtime/host_buffer_pool.cc": "a60e9295a2a2dabf79961a86d712c4ffd32bada817581a0c4ff4fc47d45dd44d",
+    "src/runtime/host_buffer_pool.h": "73260917323a7f46cdd7fb4ada8fa463eb4eec1e814b6f855d8d7d3f932065e4",
+    "src/runtime/matmul_runtime.cc": "f3042a74e0fc49f5d452af1874636df69ba85f9d244a6a4cc758776f40a9e18b",
+    "src/runtime/matmul_runtime.h": "1dd8d02820afac27733c5373e8084441b343b777909238e1ca6485cbddfe68ca",
+    "src/runtime/memory_trace.cc": "74a35f93f701d3c85483d2c30850bff8196b498b26e57467770319e5f3a5a1f6",
+    "src/support/ffn_io.cc": "1319b1bc45272106f1dbcda666b46a25d8280fa9e4e336a60db20ddaee28ed38",
+    "src/support/ffn_io.h": "931146f2fb7271f0a82a39d17a265edd5bbdc95bef794c87f72de7c2c8a34e97",
+    "tests/ggml/ffn_region_test.cc": "5f3e4880be045209013cf0a1089e5b0249f39a29b6c972f6a3cb6d807d1148c3",
+    "tests/runtime/analyze_memory_trace.py": "fef6d26e5dfe3dd60b5fc785c935ddbc7fc8ed53ca2ef3e20f058f13cc323532",
+    "tests/runtime/buffer_pool_test.cc": "f2b2f5d5ce8979904bc0422632ddb7a12cdf3fbc54b8b4ee038b81075b61f2eb",
+    "tests/runtime/verify_buffer_pools.py": "7fdac4834d82b9ba1e99e8dfb554d1a6e915caca6658ad66c0d307c8c56a6bcf",
+    "tests/runtime/verify_memory_trace.py": "183c6113a51a8b8ae1cf86158ffa883336dce970dfcdd138a81f9250346e7ba4"
+  }
+}

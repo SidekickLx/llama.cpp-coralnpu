@@ -342,13 +342,13 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 2. 在现有 F32 FFN 路径实现不可变权重免回读，再加入按设备 DDR 字节预算控制的跨 token 驻留。两项分别验收，详见下文。
 
-3. 为自有 staging 和输出缓冲区建立 pool，明确 owner、generation、capacity、同步与释放。
+3. 为自有 staging 和输出缓冲区建立 pool，明确 owner、generation、capacity、同步与释放。已完成独立验收，见 [staging/output pool 报告](m6-buffer-pools.md)：host 独占结果 lease 与 IREE caching allocator 均默认关闭；保留旧 vector API，区分逻辑请求和物理分配，验证持有旧结果、缩小 M、重建 owner 及长循环高水位。
 
 4. 比较逐 op、FFN artifact、FFN 加 prepared weights 三种方案，观察每层真实数据移动。
 
-5. 建立静态放置策略：合法性、shape、padding 比例、传输量与复用次数；每次选择给出原因。
+5. 建立静态放置策略：合法性、shape、padding 比例、传输量与复用次数；每次选择给出原因。已完成独立验收，见 [静态 placement 报告](m6-static-placement.md)：复用未修改的 GGML scheduler，分图前做 member 准入，分图后选择 FFN 或逐算子路径；决策缓存包含权重复用资格，规则默认关闭。逻辑边界字节估计与实测模拟器传输分别报告，阈值不冒充真实硬件最优成本模型。
 
-6. 对受限 FFN 试验跨 dispatch 的可写中间缓冲复用；需要时修改 HAL/execution backend，增加地址稳定性、dirty 状态、生命周期和失效规则。
+6. 对受限 FFN 实现跨 dispatch 的可写中间缓冲复用。已完成独立验收，见 [可写中间值驻留报告](m6-intermediate-residency.md)：默认零预算，保留单次 FFN 调用内的 VM 分配与映射，使用稳定 DDR 地址和子范围有效性；最终输出同步后丢弃内部脏状态。导入函数白名单拒绝 host 数据访问，预算不足回退流式搬运，llama.cpp 保持未修改。覆盖 native/P1、exact/B=8、AOT/JIT、view/跨 split/callback、失败清理和完整模型。
 
 ### 不可变 FFN 权重免回读与跨 token 驻留
 
@@ -362,7 +362,7 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 | 一层固定、一槽轮换 | 51 | 0 |
 | 五层全部常驻 | 15 | 0 |
 
-每层 FFN 权重为 129 KiB。在相同的 258 KiB 两槽预算下，固定一层比 LRU 少上传 396,288 B。各策略 logits 与原版逐字节一致。关闭内存追踪、每种策略轮换计时 48 轮后，原版与固定一层的 decode 中位耗时均约 17.38 ms/token。原型验证了传输收益，正式 runtime 集成仍待完成。
+每层 FFN 权重为 129 KiB。在相同的 258 KiB 两槽预算下，固定一层比 LRU 少上传 396,288 B。各策略 logits 与原版逐字节一致。关闭内存追踪、每种策略轮换计时 48 轮后，原版与固定一层的 decode 中位耗时均约 17.38 ms/token。原型验证了传输收益，免回读的正式 runtime 集成现已独立实现并验收，见 [实现与验收报告](m6-weight-readback.md)：默认关闭、零驻留预算，native/P1 两种布局均为上传 60 次、回读 0 次。[按预算驻留](m6-weight-residency.md)亦已独立实现并验收：258 KiB 下 LRU 上传 60 次，固定首层上传 51 次，全量 645 KiB 上传 15 次。零预算、不足一层、单层、受限、全量与非对齐预算均已覆盖；buffer pool 与静态放置亦已独立验收；可写中间值驻留亦已在受限同步 FFN 范围内完成，见 [独立报告](m6-intermediate-residency.md)。
 
 **实施顺序**
 
@@ -373,6 +373,8 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 **正式实现验收。** 在同一固定 token 回放上复核上表，分别记录 MPACT 权重上传与回读的次数和字节数、驻留字节峰值、prefill/decode 耗时。验证预算为零、预算不足一层和全量可容纳三种边界，确保驻留峰值在预算内，输出与同布局原版逐字节一致并通过 CPU 参考误差检查。是否为某个部署默认开启驻留，按该平台的内存余量和端到端实测决定。
 
 ### M6 整体验收与交付
+
+**状态：已验收。** 核心与进阶条件均已通过，见 [M6 整体验收结论](m6-acceptance.md)。已核对六份阶段证据及当前二进制哈希，普通与诊断构建 CTest 均为 10/10。此结论仅覆盖 M6 F32 内存与调度；M6Q 量化及 SoC 集成仍为后续独立验收项。
 
 **核心验收**：热运行不重复做相同权重准备；不可变权重上传可复用；buffer pool 不读到旧数据；内存高水位稳定；所有优化保持既定数值契约。
 
@@ -741,9 +743,9 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 
 - [x] 两项 IR pass 有前后 IR、数值和结构证据。
 
-- [ ] 权重准备、staging、dispatch 和内存复用有分层统计。
+- [x] 权重准备、staging、dispatch 和内存复用有分层统计。
 
-- [ ] 正式 runtime 在零驻留预算下消除不可变 FFN 权重回读，在受限预算下复现上传节省，并通过预算边界、换权重、设备重建和 logits 对照测试。
+- [x] 正式 runtime 在零驻留预算下消除不可变 FFN 权重回读，在受限预算下复现上传节省，并通过预算边界、换权重、设备重建和 logits 对照测试。
 
 - [ ] Q1 W8A8 的 INT32/group scale reference 和真实 Coral 整数路径验证通过。
 
@@ -753,7 +755,7 @@ driver 预算假设已有可重建的 guest kernel 与设备树环境，并在 D
 
 - [ ] Q2 FFN AOT/JIT、不同权重缓存、实际权重传输与数值误差报告通过。
 
-- [ ] 中间值常驻按实际通过情况报告。
+- [x] 中间值常驻按实际通过情况报告。
 
 - [ ] strict 模式不会以静默 host 数值计算伪装完整 NPU 执行。
 

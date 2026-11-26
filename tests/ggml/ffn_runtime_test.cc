@@ -326,8 +326,13 @@ void Bucket(const std::string &directory, FFNCompileSpec spec, const std::string
 }
 
 void Reject(const std::string &directory, const FFNCompileSpec &spec,
-            const std::string &message, const std::string &valid_directory, bool poison) {
-    DeviceContext device;
+            const std::string &message, const std::string &valid_directory, bool poison,
+            bool intermediates = false) {
+    coral::runtime::DeviceOptions options;
+    options.skip_ffn_weight_readback = intermediates;
+    options.intermediate_residency_budget_bytes = intermediates ? 65536 : 0;
+    options.hal_buffer_cache = intermediates;
+    DeviceContext device(options);
     bool rejected = false;
     if (!poison) {
         try {
@@ -364,6 +369,26 @@ void Reject(const std::string &directory, const FFNCompileSpec &spec,
             rejected = true;
         }
         Require(rejected && device.stats().calls_attempted == 1, "poisoned context retried");
+        if (intermediates) {
+            const auto failed = device.stats();
+            Require(failed.intermediate_allocations_admitted > 0 &&
+                    failed.intermediate_resident_bytes == 0 &&
+                    failed.coral_dispatches > 0, "failure did not clean an active resident scope");
+            std::cout << "{\"status\":\"passed\",\"failure_cleanup\":true"
+                      << ",\"calls_attempted\":" << failed.calls_attempted
+                      << ",\"calls_completed\":" << failed.calls_completed
+                      << ",\"coral_dispatches\":" << failed.coral_dispatches
+                      << ",\"allocations_admitted\":" << failed.intermediate_allocations_admitted
+                      << ",\"resident_bytes_after_failure\":" << failed.intermediate_resident_bytes
+                      << ",\"poisoned_retry_rejected\":true}\n";
+            device.Reset();
+            FFNModule good(device, valid_directory, spec);
+            auto fresh = Prepare(device, spec, values);
+            Comparison comparison;
+            Compare(spec, x, values, good.Run(binding, fresh), comparison);
+            Require(device.stats().intermediate_resident_bytes == 0,
+                    "reset left dirty intermediate state");
+        }
     }
     const auto stats = device.stats();
     std::cout << "{\"status\":\"passed\",\"negative_gate\":true"
@@ -388,8 +413,8 @@ int main(int argc, char **argv) {
             Bucket(argv[2], spec, argv[6]);
         } else if (argc == 8 && mode == "cross") {
             CrossProfile(argv[2], spec, std::stoll(argv[6]), argv[7]);
-        } else if (argc == 8 && (mode == "reject" || mode == "poison")) {
-            Reject(argv[2], spec, argv[6], argv[7], mode == "poison");
+        } else if (argc == 8 && (mode == "reject" || mode == "poison" || mode == "poison-resident")) {
+            Reject(argv[2], spec, argv[6], argv[7], mode != "reject", mode == "poison-resident");
         } else throw std::invalid_argument("invalid test mode");
         return 0;
     } catch (const std::exception &error) {

@@ -26,10 +26,16 @@ target_include_directories(coral-ffn-planner SYSTEM PRIVATE "${LLAMA_SOURCE_DIR}
 target_link_libraries(coral-ffn-planner PUBLIC ggml)
 target_compile_options(coral-ffn-planner PRIVATE -Wall -Wextra -fexceptions)
 
+add_library(coral-static-placement STATIC "../planner/static_placement.cc")
+target_include_directories(coral-static-placement PUBLIC "${PROJECT_SOURCE_DIR}/src")
+target_include_directories(coral-static-placement SYSTEM PRIVATE "${LLAMA_SOURCE_DIR}/vendor")
+target_link_libraries(coral-static-placement PRIVATE coral_ffn_artifact)
+target_compile_options(coral-static-placement PRIVATE -Wall -Wextra -fexceptions)
+
 add_library(ggml-coral STATIC ggml_coral.cc "../jit/ffn_jit.cc")
 target_include_directories(ggml-coral PUBLIC "${PROJECT_SOURCE_DIR}/src")
 target_include_directories(ggml-coral PRIVATE "${LLAMA_SOURCE_DIR}/ggml/src")
-target_link_libraries(ggml-coral PUBLIC ggml coral_m1_runtime coral-ffn-planner)
+target_link_libraries(ggml-coral PUBLIC ggml coral_m1_runtime coral-ffn-planner coral-static-placement)
 target_include_directories(ggml-coral SYSTEM PRIVATE
     "${LLAMA_SOURCE_DIR}/vendor" "${LLAMA_SOURCE_DIR}/vendor/hash")
 target_compile_definitions(ggml-coral PRIVATE _GNU_SOURCE)
@@ -47,6 +53,15 @@ target_compile_options(coral-ffn-cpu-reference PRIVATE -Wall -Wextra -fexception
 set_target_properties(coral-ffn-cpu-reference PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 if(BUILD_TESTING)
+    add_executable(coral-placement-adapter-test "${PROJECT_SOURCE_DIR}/tests/ggml/placement_adapter_test.cc")
+    target_link_libraries(coral-placement-adapter-test PRIVATE ggml-coral)
+    target_compile_options(coral-placement-adapter-test PRIVATE -Wall -Wextra -fexceptions)
+    set_target_properties(coral-placement-adapter-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    add_executable(coral-static-placement-test "${PROJECT_SOURCE_DIR}/tests/ggml/static_placement_test.cc")
+    target_link_libraries(coral-static-placement-test PRIVATE coral-static-placement)
+    target_compile_options(coral-static-placement-test PRIVATE -Wall -Wextra -fexceptions)
+    set_target_properties(coral-static-placement-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    add_test(NAME m6_static_placement_policy COMMAND coral-static-placement-test)
     add_executable(coral-ffn-region-test "${PROJECT_SOURCE_DIR}/tests/ggml/ffn_region_test.cc")
     target_include_directories(coral-ffn-region-test SYSTEM PRIVATE "${LLAMA_SOURCE_DIR}/ggml/src")
     target_link_libraries(coral-ffn-region-test PRIVATE ggml-coral)

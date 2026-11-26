@@ -64,10 +64,13 @@ layout is also part of the prepared-weight key.
 
 Call `ggml_backend::InvalidateModelWeights()` between synchronous graph calls
 **before** modifying or replacing immutable weights. On their next execution,
-all affected backend contexts rebuild their runtime caches and device. This
-also discards MPACT's lower-level read-only binding cache, including stale
-entries whose host addresses could otherwise be reused. Recompilation is not
-needed; validated code remains reusable from disk. The backend remains
+all affected backend contexts rebuild their runtime caches and HAL device.
+M6 source inspection and lifecycle tracing corrected an earlier assumption:
+this does **not** explicitly clear the process-global MPACT read-only cache.
+The current measured bindings are writable and do not use that cache; future
+immutable residency must close the lower-layer invalidation gap described in
+[memory contracts](m6-memory-contracts.md). Recompilation is not needed;
+validated code remains reusable from disk. The backend remains
 single-threaded and a failed graph cannot be revived by invalidation.
 
 ## P2: token-row capacities

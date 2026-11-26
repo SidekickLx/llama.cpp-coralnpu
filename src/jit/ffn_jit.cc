@@ -22,6 +22,23 @@ namespace fs = std::filesystem;
 using JSON = json::Value;
 using json::Require;
 using Clock = std::chrono::steady_clock;
+Optimization ParseOptimization(const JSON &value) {
+    json::Keys(value, {"weight_layout", "m_buckets"});
+    const auto &buckets = value.at("m_buckets");
+    Require(buckets.is_array() && buckets.size() <= 16, "invalid M bucket policy");
+    Optimization result;
+    std::int64_t previous = 0;
+    for (const auto &entry : buckets) {
+        const auto capacity = json::Integer(entry, 1, 2147483647 / 4);
+        Require(capacity > previous, "M buckets must be strictly increasing");
+        result.buckets.push_back(capacity);
+        previous = capacity;
+    }
+    const auto layout = value.at("weight_layout");
+    Require(layout == "native" || layout == "transposed", "unknown JIT weight layout");
+    if (layout == "transposed") result.layout = contracts::FFNWeightLayout::Transposed;
+    return result;
+}
 std::string Hash(const JSON &value) {
     const auto text = json::Canonical(value);
     return artifacts::SHA256({text.begin(), text.end()});
@@ -190,6 +207,7 @@ void Launch(const JSON &config, const fs::path &work) {
 
 struct FFNJitClient::State {
     JSON config;
+    Optimization optimization;
     fs::path root;
     explicit State(const std::string &path) : config(json::Read(path)) {
         json::Keys(config, {"schema", "cache", "environment", "paths", "environment_sha256", "timeout_seconds", "optimization"});
@@ -206,17 +224,7 @@ struct FFNJitClient::State {
                 JSON::parse(artifacts::DescribeFFNJSON(tiny)).at("compiler_options"),
                 "JIT compiler options mismatch");
         json::Integer(config.at("timeout_seconds"), 1, 600);
-        json::Keys(config.at("optimization"), {"weight_layout", "m_buckets"});
-        const auto &buckets = config.at("optimization").at("m_buckets");
-        Require(buckets.is_array() && buckets.size() <= 16, "invalid M bucket policy");
-        std::int64_t previous = 0;
-        for (const auto &value : buckets) {
-            const auto capacity = json::Integer(value, 1, 2147483647 / 4);
-            Require(capacity > previous, "M buckets must be strictly increasing");
-            previous = capacity;
-        }
-        const auto layout = config.at("optimization").at("weight_layout");
-        Require(layout == "native" || layout == "transposed", "unknown JIT weight layout");
+        optimization = ParseOptimization(config.at("optimization"));
         const auto &paths = config.at("paths");
         const auto &files = env.at("files");
         Require(paths.is_object() && files.is_object() && paths.size() == files.size(),
@@ -278,22 +286,27 @@ FFNJitClient::FFNJitClient(const std::string &configuration)
     : state_(std::make_unique<State>(configuration)) {}
 FFNJitClient::~FFNJitClient() = default;
 
-contracts::FFNCompileSpec FFNJitClient::Specification(contracts::FFNShape shape) const {
+Optimization ReadOptimization(const std::string &configuration) {
+    const auto config = json::Read(configuration);
+    Require(config.at("schema") == "coral.ffn.jit-config.v1", "unknown JIT configuration");
+    return ParseOptimization(config.at("optimization"));
+}
+contracts::FFNCompileSpec Optimization::Specification(contracts::FFNShape shape) const {
     contracts::FFNCompileSpec spec;
     spec.shape = shape;
-    // Reject invalid logical shapes before a positive bucket could hide them.
     contracts::ValidateFFNSpec(spec);
-    for (const auto &value : state_->config.at("optimization").at("m_buckets")) {
-        const auto capacity = value.get<std::int64_t>();
+    for (const auto capacity : buckets) {
         if (shape.m <= capacity) {
             spec.shape.m = capacity;
             break;
         }
     }
-    if (state_->config.at("optimization").at("weight_layout") == "transposed")
-        spec.weight_layout = contracts::FFNWeightLayout::Transposed;
+    spec.weight_layout = layout;
     contracts::ValidateFFNSpec(spec);
     return spec;
+}
+contracts::FFNCompileSpec FFNJitClient::Specification(contracts::FFNShape shape) const {
+    return state_->optimization.Specification(shape);
 }
 
 Artifact FFNJitClient::Resolve(const planner::GGMLFFNPlan &plan, Stats &stats) {

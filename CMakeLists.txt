@@ -66,7 +66,10 @@ add_subdirectory("${CORALNPU_SOURCE_DIR}/third_party/iree"
 
 add_subdirectory(src/artifacts)
 
-add_library(coral_m1_runtime STATIC src/runtime/matmul_runtime.cc)
+add_library(coral_m1_runtime STATIC
+    src/runtime/matmul_runtime.cc src/runtime/weight_readback_backend.cc
+    src/runtime/weight_residency.cc src/runtime/resident_dispatch.cc src/runtime/host_buffer_pool.cc
+    src/runtime/intermediate_residency.cc src/runtime/intermediate_allocator.cc)
 target_include_directories(coral_m1_runtime PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(coral_m1_runtime PRIVATE
     coral_ffn_artifact
@@ -75,6 +78,7 @@ target_link_libraries(coral_m1_runtime PRIVATE
     iree::base
     iree::hal
     iree::hal::drivers::local_sync::sync_driver
+    iree::hal::utils::caching_allocator
     iree::hal::local
     iree::modules::hal
     iree::vm
@@ -84,6 +88,23 @@ target_link_libraries(coral_m1_runtime PRIVATE
     coralnpu_runtime::sim::simulator_mpact
     coralnpu_metrics_runtime::stats_collector
 )
+
+# Optional Linux link-time diagnostics; upstream checkouts remain untouched.
+option(CORAL_MEMORY_TRACE "Build opt-in host/HAL/simulator memory tracing" OFF)
+if(CORAL_MEMORY_TRACE)
+    target_sources(coral_m1_runtime PRIVATE src/runtime/memory_trace.cc)
+    target_compile_definitions(coral_m1_runtime PUBLIC CORAL_MEMORY_TRACE=1)
+    target_include_directories(coral_m1_runtime SYSTEM PRIVATE
+        "${PROJECT_SOURCE_DIR}/repos/llama.cpp/vendor")
+    foreach(symbol IN ITEMS
+        iree_hal_allocator_allocate_buffer iree_hal_buffer_recycle iree_hal_buffer_release
+        iree_hal_heap_buffer_create iree_hal_buffer_destroy
+        iree_hal_simulator_issue_dispatch_inline
+        iree_hal_coralnpu_simulator_load_elf_with_layout iree_hal_coralnpu_simulator_zero_mem
+        coralnpu_simulator_write_mem coralnpu_simulator_read_mem coralnpu_simulator_destroy)
+        target_link_options(coral_m1_runtime INTERFACE "LINKER:--wrap=${symbol}")
+    endforeach()
+endif()
 
 # Shared diagnostic tensor I/O, separate from the reusable VM/HAL runtime.
 add_library(coral_ffn_io STATIC src/support/ffn_io.cc)
@@ -105,6 +126,25 @@ endif()
 # Configuration never exports, compiles or executes a test artifact.
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(coral-intermediate-residency-test tests/runtime/intermediate_residency_test.cc)
+    target_link_libraries(coral-intermediate-residency-test PRIVATE coral_m1_runtime
+        iree::modules::hal iree::vm::bytecode::module coralnpu_runtime::sim::simulation)
+    target_compile_options(coral-intermediate-residency-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_intermediate_residency COMMAND coral-intermediate-residency-test)
+    add_executable(coral-buffer-pool-test tests/runtime/buffer_pool_test.cc)
+    target_link_libraries(coral-buffer-pool-test PRIVATE coral_m1_runtime coral_ffn_io)
+    target_compile_options(coral-buffer-pool-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_buffer_pool_lifetimes COMMAND coral-buffer-pool-test)
+    add_executable(coral-weight-residency-test tests/runtime/weight_residency_test.cc)
+    target_link_libraries(coral-weight-residency-test PRIVATE coral_m1_runtime
+        coralnpu_runtime::sim::simulation)
+    target_compile_options(coral-weight-residency-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_weight_residency_policy COMMAND coral-weight-residency-test)
+    add_executable(coral-weight-readback-test tests/runtime/weight_readback_test.cc)
+    target_link_libraries(coral-weight-readback-test PRIVATE coral_m1_runtime coral_ffn_io
+        coralnpu_runtime::sim::simulation)
+    target_compile_options(coral-weight-readback-test PRIVATE -Wall -Wextra -fexceptions)
+    add_test(NAME m6_weight_readback_aliases COMMAND coral-weight-readback-test)
     add_executable(coral-aot-environment-probe tests/deployment/environment_probe.cc)
     target_include_directories(coral-aot-environment-probe PRIVATE "${PROJECT_SOURCE_DIR}/src")
     target_compile_options(coral-aot-environment-probe PRIVATE -Wall -Wextra -fexceptions)

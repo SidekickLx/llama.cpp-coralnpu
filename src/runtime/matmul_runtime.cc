@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 #include "matmul_runtime.h"
 #include "ffn_runtime.h"
+#include "memory_trace.h"
+#include "iree/hal/utils/caching_allocator.h"
+#include "weight_readback_backend.h"
+#include "intermediate_residency.h"
 #include "artifacts/ffn_artifact.h"
 
 #include <array>
@@ -195,18 +199,39 @@ namespace detail {
 
 struct DeviceState {
     RuntimeStats counters;
+    DeviceOptions options;
+    // Destroy HAL handles before their borrowed backend/self and simulator.
+    std::unique_ptr<WeightReadbackBackend> readback_backend;
+    std::shared_ptr<HostBufferPool> host_buffers;
+    explicit DeviceState(DeviceOptions value) : options(value),
+        host_buffers(std::make_shared<HostBufferPool>(value.host_buffer_pool_bytes)) {}
+    ~DeviceState() {
+        host_buffers->Close();
+        if (cached_allocator.get()) iree_status_ignore(iree_hal_allocator_trim(cached_allocator.get()));
+    }
     bool poisoned = false;
     // Declaration order matters: modules and device handles are released
     // before the group. The group owns the final device references/topology.
     Instance instance;
     ProactorPool pool;
     Allocator heap_allocator;
+    Allocator cached_allocator;
+    Allocator intermediate_allocator;
+    std::shared_ptr<IntermediateResidency> intermediates;
     Loader rejecting_host_loader;
     Frontier frontier;
     DeviceGroup group;
     Device host_device;
     Device coral_device;
     Module hal_module;
+
+    void Poison() noexcept {
+        poisoned = true;
+        host_buffers->Close();
+        // VM errors and post-dispatch ABI/output failures must retire residency
+        // too, not only failures returned by the simulator dispatch callback.
+        if (readback_backend) readback_backend->Invalidate();
+    }
 
     void RequireHealthy() const {
         if (poisoned) {
@@ -216,9 +241,10 @@ struct DeviceState {
     }
 
     static iree_status_t BeginDispatch(void *self, void *,
-                                       const iree_hal_coralnpu_dispatch_info_t *,
+                                       const iree_hal_coralnpu_dispatch_info_t *info,
                                        iree_hal_coralnpu_run_hooks_t *hooks) {
         auto &state = *static_cast<DeviceState *>(self);
+        memory::Label(info->export_name.data, info->export_name.size);
         auto *collector = new (std::nothrow) iree_hal_coralnpu_stats_collector_t;
         if (!collector) {
             ++state.counters.observer_errors;
@@ -248,6 +274,7 @@ struct DeviceState {
     }
 
     void Initialize() {
+        memory::Device(this);
         // Set up the shared runtime infrastructure. LoadedModule will load a
         // VMFB and create its VM context later; no matmul runs in this method.
         // Check() throws on failure, and the owning Handle members release any
@@ -280,6 +307,30 @@ struct DeviceState {
                                              heap_allocator.put()),
               "create host-visible allocator");
 
+        if (options.hal_buffer_cache) {
+            iree_hal_allocator_memory_heap_t heap{};
+            iree_host_size_t count = 0;
+            Check(iree_hal_allocator_query_memory_heaps(heap_allocator.get(), 1, &heap, &count),
+                  "query host-visible heap");
+            iree_hal_caching_allocator_pool_params_t params;
+            iree_hal_caching_allocator_pool_params_initialize(heap, &params);
+            params.max_allocation_capacity = 1u << 20;
+            params.max_free_allocation_count = 64;
+            Check(iree_hal_caching_allocator_create_with_pools(
+                1, &params, heap_allocator.get(), allocator, cached_allocator.put()),
+                "create bounded-count HAL buffer cache");
+        }
+        auto *execution_allocator = cached_allocator.get() ? cached_allocator.get() : heap_allocator.get();
+        if (options.intermediate_residency_budget_bytes) {
+            intermediates = std::make_shared<IntermediateResidency>(
+                counters, options.intermediate_residency_budget_bytes);
+            *intermediate_allocator.put() =
+                CreateIntermediateAllocator(execution_allocator, intermediates);
+            execution_allocator = intermediate_allocator.get();
+        }
+        // Explicit host inputs/weights still use heap_allocator in Upload.
+        // Only VM-owned allocation requests pass through the optional cache.
+
         // Pass the shared pool through the common device creation parameters.
         // Synchronous application calls still use this device infrastructure.
         auto create_params = iree_hal_device_create_params_default();
@@ -310,7 +361,7 @@ struct DeviceState {
         *rejecting_host_loader.put() = rejecting;
         auto *loader = rejecting_host_loader.get();
         Check(iree_hal_sync_device_create(IREE_SV("local-sync"), &host_params, &create_params, 1,
-                                          &loader, heap_allocator.get(), allocator,
+                                          &loader, execution_allocator, allocator,
                                           host_device.put()),
               "create host device with rejecting executable loader");
 
@@ -326,10 +377,14 @@ struct DeviceState {
 
         // Select MPACT directly rather than choosing a backend from the
         // environment. MPACT executes the compiled Coral RISC-V instructions.
-        const auto backend = iree_hal_coralnpu_simulator_backend_make(
+        auto backend = iree_hal_coralnpu_simulator_backend_make(
             coralnpu_simulator_mpact_create, IREE_SV("mpact"));
+        if (options.skip_ffn_weight_readback) {
+            readback_backend = std::make_unique<WeightReadbackBackend>(counters, options, intermediates);
+            backend = readback_backend->Make();
+        }
         Check(iree_hal_coralnpu_device_create(IREE_SV("coralnpu"), &coral_params, &create_params,
-                                              &backend, heap_allocator.get(), allocator,
+                                              &backend, execution_allocator, allocator,
                                               coral_device.put()),
               "create Coral MPACT device");
 
@@ -366,13 +421,19 @@ struct DeviceState {
               "create multi-device HAL module");
     }
 
-    BufferView Upload(TensorBinding binding) {
+    BufferView Upload(TensorBinding binding, bool immutable_ffn_weight = false) {
         BufferView result;
         const iree_hal_dim_t dims[] = {static_cast<iree_hal_dim_t>(binding.rows),
                                        static_cast<iree_hal_dim_t>(binding.cols)};
         iree_hal_buffer_params_t params{};
         params.type = IREE_HAL_MEMORY_TYPE_HOST_LOCAL | IREE_HAL_MEMORY_TYPE_DEVICE_VISIBLE;
         params.usage = IREE_HAL_BUFFER_USAGE_DEFAULT;
+        if (immutable_ffn_weight && options.skip_ffn_weight_readback) {
+            // This is an owning snapshot, populated once before publication.
+            // Do not apply this promise to activations, scratch or GGML storage.
+            params.usage |= IREE_HAL_BUFFER_USAGE_SHARING_IMMUTABLE |
+                            IREE_HAL_BUFFER_USAGE_SHARING_REPLICATE;
+        }
         Check(iree_hal_buffer_view_allocate_buffer_copy(
                   host_device.get(), heap_allocator.get(), 2, dims, IREE_HAL_ELEMENT_TYPE_FLOAT_32,
                   IREE_HAL_ENCODING_TYPE_DENSE_ROW_MAJOR, params,
@@ -381,6 +442,7 @@ struct DeviceState {
               "allocate and upload F32 tensor");
         ++counters.binding_allocations;
         counters.upload_bytes += binding.element_count * sizeof(float);
+        memory::Event("host_to_hal", binding.element_count * sizeof(float));
         return result;
     }
 };
@@ -397,9 +459,20 @@ struct FFNWeightState {
     PreparedWeight gate;
     PreparedWeight up;
     PreparedWeight down;
+    std::uint64_t identity = 0;
     FFNWeightState(const DeviceContext &device, TensorBinding gate_binding,
                    TensorBinding up_binding, TensorBinding down_binding)
-        : gate(device, gate_binding), up(device, up_binding), down(device, down_binding) {}
+        : gate(device, gate_binding, true), up(device, up_binding, true),
+          down(device, down_binding, true) {
+        auto *backend = gate.state_->device->readback_backend.get();
+        if (backend) identity = backend->NewIdentity();
+    }
+    ~FFNWeightState() {
+        // Retire before releasing HAL buffers, even if an allocator reuses the
+        // exact host address for the next model generation.
+        auto *backend = gate.state_->device->readback_backend.get();
+        if (backend) backend->Release(identity);
+    }
 };
 
 struct ModuleState {
@@ -408,13 +481,14 @@ struct ModuleState {
     contracts::PointwiseSpec pointwise;
     contracts::FFNCompileSpec ffn;
     std::string program_sha256;
+    std::string entry_name;
     std::vector<BufferView> arguments;
     std::size_t output_rows = 0, output_cols = 0;
     void Initialize(const std::string &path, const std::string &entry,
                     const char *abi_key, const std::string &abi, std::size_t arity,
                     std::vector<std::uint8_t> verified_bytecode = {});
     void UpdateActivation(TensorBinding binding);
-    std::vector<float> Invoke();
+    TensorResult Invoke();
     // The bytecode module borrows these bytes. Context/module handles must
     // be destroyed before the vector; vector storage is never changed.
     std::vector<std::uint8_t> bytecode;
@@ -462,25 +536,35 @@ void TensorBinding::Validate(std::size_t expected_rows, std::size_t expected_col
     }
 }
 
-DeviceContext::DeviceContext() : state_(std::make_shared<detail::DeviceState>()) {
+DeviceContext::DeviceContext(DeviceOptions options)
+    : state_(std::make_shared<detail::DeviceState>(options)) {
+    if ((options.weight_residency_budget_bytes || options.intermediate_residency_budget_bytes) &&
+        !options.skip_ffn_weight_readback)
+        throw std::invalid_argument("weight residency requires immutable FFN readback skipping");
     state_->Initialize();
 }
 DeviceContext::~DeviceContext() = default;
 void DeviceContext::Reset() {
-    auto replacement = std::make_shared<detail::DeviceState>();
+    auto replacement = std::make_shared<detail::DeviceState>(state_->options);
     replacement->Initialize();
     state_ = std::move(replacement);
 }
-RuntimeStats DeviceContext::stats() const { return state_->counters; }
+RuntimeStats DeviceContext::stats() const {
+    auto result = state_->counters;
+    result.host_pool = state_->host_buffers->stats();
+    return result;
+}
 
 PreparedWeight::PreparedWeight(const DeviceContext &device, TensorBinding weights)
+    : PreparedWeight(device, weights, false) {}
+PreparedWeight::PreparedWeight(const DeviceContext &device, TensorBinding weights, bool ffn_weight)
     : state_(std::make_unique<detail::WeightState>()) {
     weights.Validate(weights.rows, weights.cols);
     state_->device = device.state_;
     state_->device->RequireHealthy();
     state_->rows = weights.rows;
     state_->cols = weights.cols;
-    state_->view = state_->device->Upload(weights);
+    state_->view = state_->device->Upload(weights, ffn_weight);
 }
 PreparedWeight::~PreparedWeight() = default;
 PreparedWeight::PreparedWeight(PreparedWeight &&) noexcept = default;
@@ -508,6 +592,7 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
                                     std::vector<std::uint8_t> verified_bytecode) {
     auto &owner = *device;
     owner.RequireHealthy();
+    entry_name = entry;
     const auto start = Clock::now();
     // Legacy matmul/pointwise callers supply a file. FFN callers supply the
     // exact owned snapshot returned by the artifact validator, never a path.
@@ -518,6 +603,9 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
               iree_make_const_byte_span(bytecode.data(), bytecode.size()),
               iree_allocator_null(), allocator, module.put()),
           "load VMFB");
+    if (owner.intermediates && arity == 4) {
+        Check(ValidateIntermediateImports(module.get()), "validate FFN intermediate coherence");
+    }
     Check(iree_vm_module_lookup_function_by_name(
               module.get(), IREE_VM_FUNCTION_LINKAGE_EXPORT,
               iree_make_cstring_view(entry.c_str()), &function),
@@ -538,7 +626,7 @@ void detail::ModuleState::Initialize(const std::string &path, const std::string 
         iree_vm_context_create_with_modules(owner.instance.get(), IREE_VM_CONTEXT_FLAG_NONE, 2,
                                             modules, allocator, context.put());
     if (!iree_status_is_ok(status)) {
-        owner.poisoned = true; // A module initializer may already have run.
+        owner.Poison(); // A module initializer may already have run.
         Check(status, "initialize VM context (host numerical kernels are disabled)");
     }
     Check(
@@ -556,6 +644,9 @@ LoadedModule::LoadedModule(LoadedModule &&) noexcept = default;
 LoadedModule &LoadedModule::operator=(LoadedModule &&) noexcept = default;
 
 std::vector<float> LoadedModule::Run(TensorBinding activation, const PreparedWeight &weights) {
+    return RunLeased(activation, weights).TakeVector();
+}
+TensorResult LoadedModule::RunLeased(TensorBinding activation, const PreparedWeight &weights) {
     if (!state_ || !weights.state_) {
         throw std::invalid_argument("cannot use a moved-from module or weight");
     }
@@ -579,7 +670,7 @@ std::vector<float> LoadedModule::Run(TensorBinding activation, const PreparedWei
         return state_->Invoke();
     } catch (...) {
         // No partial output is returned and no implicit CPU replay is attempted.
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }
@@ -596,12 +687,16 @@ void detail::ModuleState::UpdateActivation(TensorBinding binding) {
                   IREE_HAL_TRANSFER_BUFFER_FLAG_DEFAULT, iree_infinite_timeout()),
               "update activation buffer");
         owner.counters.upload_bytes += binding.element_count * sizeof(float);
+        memory::Event("host_to_hal", binding.element_count * sizeof(float));
     }
 }
 
-std::vector<float> detail::ModuleState::Invoke() {
+TensorResult detail::ModuleState::Invoke() {
     auto &owner = *device;
-    std::vector<float> result(ElementCount(output_rows, output_cols));
+    memory::Call trace(entry_name.c_str(), output_rows, output_cols,
+                       inputs.get(), owner.heap_allocator.get(), &owner);
+    auto result = owner.host_buffers->Acquire(ElementCount(output_rows, output_cols),
+        "result_vector_allocate_zero", "result_vector_reuse_zero");
     const auto before = owner.counters;
     const auto start = Clock::now();
     const auto status =
@@ -631,6 +726,11 @@ std::vector<float> detail::ModuleState::Invoke() {
         iree_hal_buffer_view_byte_length(output) != result.size() * sizeof(float)) {
         throw std::runtime_error("output violates the F32 [M,N] tensor ABI");
     }
+    trace.Output(output);
+    if (owner.readback_backend)
+        Check(owner.readback_backend->SynchronizeOutput(
+            iree_hal_buffer_view_buffer(output), result.size() * sizeof(float)),
+            "synchronize resident FFN output");
     // Both HAL devices use the shared host-visible heap in M1. This copy
     // measures HAL -> caller traffic, not the simulator's internal staging.
     Check(iree_hal_device_transfer_d2h(
@@ -639,6 +739,8 @@ std::vector<float> detail::ModuleState::Invoke() {
               iree_infinite_timeout()),
           "read back output");
     owner.counters.download_bytes += result.size() * sizeof(float);
+    memory::Event("hal_to_host", result.size() * sizeof(float));
+    trace.Complete();
     ++owner.counters.calls_completed;
     return result;
 }
@@ -660,6 +762,9 @@ PointwiseModule::PointwiseModule(PointwiseModule &&) noexcept = default;
 PointwiseModule &PointwiseModule::operator=(PointwiseModule &&) noexcept = default;
 
 std::vector<float> PointwiseModule::Run(const std::vector<TensorBinding> &bindings) {
+    return RunLeased(bindings).TakeVector();
+}
+TensorResult PointwiseModule::RunLeased(const std::vector<TensorBinding> &bindings) {
     if (!state_) {
         throw std::invalid_argument("cannot use a moved-from pointwise module");
     }
@@ -690,12 +795,13 @@ std::vector<float> PointwiseModule::Run(const std::vector<TensorBinding> &bindin
                           IREE_HAL_TRANSFER_BUFFER_FLAG_DEFAULT, iree_infinite_timeout()),
                       "update pointwise input");
                 owner.counters.upload_bytes += binding.element_count * sizeof(float);
+                memory::Event("host_to_hal", binding.element_count * sizeof(float));
             }
             PushBuffer(clear.inputs, view.get());
         }
         return state_->Invoke();
     } catch (...) {
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }
@@ -716,6 +822,8 @@ PreparedFFNWeights::PreparedFFNWeights(const DeviceContext &device,
             const auto &input = source[role];
             auto &output = transposed[role];
             output.resize(input.element_count);
+            memory::Event("weight_transpose_allocate_zero", output.size() * sizeof(float));
+            memory::Event("weight_transpose_copy", output.size() * sizeof(float));
             for (std::size_t row = 0; row < input.rows; ++row) {
                 for (std::size_t col = 0; col < input.cols; ++col) {
                     output[col * input.rows + row] = input.data[row * input.cols + col];
@@ -759,7 +867,61 @@ std::string FFNModule::program_sha256() const {
 FFNModule::FFNModule(FFNModule &&) noexcept = default;
 FFNModule &FFNModule::operator=(FFNModule &&) noexcept = default;
 
+namespace {
+// Borrow the owning snapshots' host-visible ranges for the synchronous invoke.
+// Mapping does not copy their contents. The backend uses these ranges to reject
+// writable aliases in the actual lowered dispatch bindings, and may exempt only
+// these weights from readback. End the scope before releasing any mapping.
+class FFNReadbackScope {
+  public:
+    FFNReadbackScope(detail::WeightReadbackBackend *backend,
+                     const std::array<iree_hal_buffer_view_t *, 3> &views,
+                     std::uint64_t identity, std::uint32_t layout)
+        : backend_(backend) {
+        if (!backend_) return;
+        try {
+            std::array<detail::WeightSpan, 3> spans{};
+            for (std::size_t i = 0; i < views.size(); ++i) {
+                auto *buffer = iree_hal_buffer_view_buffer(views[i]);
+                const auto usage = iree_hal_buffer_allowed_usage(buffer);
+                if (!iree_all_bits_set(usage, IREE_HAL_BUFFER_USAGE_SHARING_IMMUTABLE |
+                                             IREE_HAL_BUFFER_USAGE_SHARING_REPLICATE)) {
+                    throw std::runtime_error("FFN weight snapshot lacks immutable sharing");
+                }
+                Check(iree_hal_buffer_map_range(buffer, IREE_HAL_MAPPING_MODE_SCOPED,
+                    IREE_HAL_MEMORY_ACCESS_READ, 0, iree_hal_buffer_view_byte_length(views[i]),
+                    &mappings_[i]), "map immutable FFN weight");
+                ++mapped_;
+                spans[i] = {mappings_[i].contents.data, mappings_[i].contents.data_length};
+            }
+            backend_->BeginFFN(spans, identity, layout);
+            entered_ = true;
+        } catch (...) {
+            Unmap();
+            throw;
+        }
+    }
+    ~FFNReadbackScope() {
+        if (entered_) backend_->EndFFN();
+        Unmap();
+    }
+    FFNReadbackScope(const FFNReadbackScope &) = delete;
+    FFNReadbackScope &operator=(const FFNReadbackScope &) = delete;
+  private:
+    void Unmap() noexcept {
+        while (mapped_) iree_status_ignore(iree_hal_buffer_unmap_range(&mappings_[--mapped_]));
+    }
+    detail::WeightReadbackBackend *backend_;
+    std::array<iree_hal_buffer_mapping_t, 3> mappings_{};
+    std::size_t mapped_ = 0;
+    bool entered_ = false;
+};
+} // namespace
+
 std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWeights &weights) {
+    return RunLeased(activation, weights).TakeVector();
+}
+TensorResult FFNModule::RunLeased(TensorBinding activation, const PreparedFFNWeights &weights) {
     if (!state_ || !weights.state_) {
         throw std::invalid_argument("cannot use a moved-from FFN module or weights");
     }
@@ -791,11 +953,14 @@ std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWei
         PushBuffer(clear.inputs, gate.view.get());
         PushBuffer(clear.inputs, up.view.get());
         PushBuffer(clear.inputs, down.view.get());
+        FFNReadbackScope readback(owner.readback_backend.get(),
+                                 {gate.view.get(), up.view.get(), down.view.get()},
+                                 weights.state_->identity, static_cast<std::uint32_t>(weights.state_->layout));
         return state_->Invoke();
     } catch (...) {
         // An attempted dispatch may have changed device state. Do not retry
         // this context or expose a partially computed output.
-        owner.poisoned = true;
+        owner.Poison();
         throw;
     }
 }
@@ -803,22 +968,30 @@ std::vector<float> FFNModule::Run(TensorBinding activation, const PreparedFFNWei
 
 std::vector<float> FFNModule::RunRows(TensorBinding activation,
                                     const PreparedFFNWeights &weights) {
+    return RunRowsLeased(activation, weights).TakeVector();
+}
+TensorResult FFNModule::RunRowsLeased(TensorBinding activation,
+                                    const PreparedFFNWeights &weights) {
     if (!state_ || !weights.state_)
         throw std::invalid_argument("cannot use a moved-from FFN module or weights");
     const auto &shape = state_->ffn.shape;
     if (!activation.rows || activation.rows > static_cast<std::size_t>(shape.m))
         throw std::invalid_argument("logical FFN rows exceed compiled capacity");
     activation.Validate(activation.rows, shape.d);
-    if (activation.rows == static_cast<std::size_t>(shape.m)) return Run(activation, weights);
+    if (activation.rows == static_cast<std::size_t>(shape.m)) return RunLeased(activation, weights);
     const auto prepare_start = Clock::now();
-    // A fresh zeroed tail is required for every invocation, including decreasing
-    // M on a reused graph. Pooling this staging storage is a separate M6 task.
-    std::vector<float> padded(static_cast<std::size_t>(shape.m * shape.d), 0.0f);
+    state_->device->RequireHealthy();
+    auto padded = state_->device->host_buffers->Acquire(
+        static_cast<std::size_t>(shape.m * shape.d), "padding_allocate_zero", "padding_reuse_zero");
     std::memcpy(padded.data(), activation.data, activation.element_count * sizeof(float));
+    memory::Event("padding_copy", activation.element_count * sizeof(float));
     const auto prepare_end = Clock::now();
-    auto output = Run(TensorBinding::Dense(padded, shape.m, shape.d), weights);
+    const TensorBinding binding{padded.data(), padded.size(), static_cast<std::size_t>(shape.m),
+                                static_cast<std::size_t>(shape.d),
+                                static_cast<std::size_t>(shape.d) * sizeof(float)};
+    auto output = RunLeased(binding, weights);
     const auto crop_start = Clock::now();
-    output.resize(activation.element_count);
+    output.Crop(activation.element_count);
     auto &stats = state_->device->counters;
     stats.ffn_padded_rows += shape.m - activation.rows;
     stats.ffn_cropped_rows += shape.m - activation.rows;

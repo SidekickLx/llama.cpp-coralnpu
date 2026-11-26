@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 #include "contracts/pointwise_contract.h"
+#include "runtime/host_buffer_pool.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -56,6 +57,19 @@ struct RuntimeStats {
     // traffic. Count only successfully completed padded invocations.
     std::uint64_t ffn_padded_rows = 0, ffn_cropped_rows = 0;
     double ffn_boundary_ms = 0.0;
+    // Completed immutable FFN weight bindings whose simulator readback was
+    // omitted. A separate residency policy may also avoid their uploads.
+    std::uint64_t ffn_weight_readbacks_skipped = 0;
+    std::uint64_t ffn_weight_readback_bytes_saved = 0;
+    std::uint64_t ffn_weight_uploads_avoided = 0, ffn_weight_upload_bytes_saved = 0;
+    std::uint64_t weight_resident_bytes = 0, weight_resident_peak_bytes = 0;
+    std::uint64_t weight_residency_evictions = 0, weight_residency_invalidations = 0;
+    std::uint64_t intermediate_scopes = 0, intermediate_allocations_admitted = 0;
+    std::uint64_t intermediate_budget_misses = 0;
+    std::uint64_t intermediate_resident_bytes = 0, intermediate_resident_peak_bytes = 0;
+    std::uint64_t intermediate_upload_bytes = 0, intermediate_upload_bytes_saved = 0;
+    std::uint64_t intermediate_readback_bytes_deferred = 0, intermediate_output_sync_bytes = 0;
+    HostPoolStats host_pool;
     double module_load_ms = 0.0;
     double invoke_ms = 0.0;
 };
@@ -63,15 +77,35 @@ struct RuntimeStats {
 namespace detail {
 struct DeviceState;
 struct WeightState;
+struct FFNWeightState;
 struct ModuleState;
 } // namespace detail
+
+enum class WeightResidencyPolicy { PinFirst, LRU };
+
+struct DeviceOptions {
+    // Opt-in. Applies only to owning PreparedFFNWeights in validated FFN calls.
+    // Zero budget retains the independently validated readback-only path.
+    bool skip_ffn_weight_readback = false;
+    // Aligned device DDR bytes. Requires skip_ffn_weight_readback. Admission is
+    // atomic for one FFN's three weights; undersized budgets safely stream.
+    std::size_t weight_residency_budget_bytes = 0;
+    WeightResidencyPolicy weight_residency_policy = WeightResidencyPolicy::PinFirst;
+    // Independent opt-ins: bounded idle host vectors and upstream HAL cache.
+    // HAL uses a 1 MiB trimming target / 64 free buffers, not a hard byte cap.
+    std::size_t host_buffer_pool_bytes = 0;
+    bool hal_buffer_cache = false;
+    // Invocation-scoped VM intermediate DDR. Zero disables it; rounded down to
+    // 64 bytes, at most 128 MiB. Requires skip_ffn_weight_readback.
+    std::size_t intermediate_residency_budget_bytes = 0;
+};
 
 // Shared ownership keeps devices alive while a module or weight uses them.
 // All objects associated with a context are confined to one host thread.
 // Uses MPACT explicitly; there is no environment-selected hardware backend.
 class DeviceContext {
   public:
-    DeviceContext();
+    explicit DeviceContext(DeviceOptions options = {});
     ~DeviceContext();
     DeviceContext(const DeviceContext &) = delete;
     DeviceContext &operator=(const DeviceContext &) = delete;
@@ -101,7 +135,9 @@ class PreparedWeight {
     PreparedWeight &operator=(const PreparedWeight &) = delete;
 
   private:
+    PreparedWeight(const DeviceContext &, TensorBinding, bool ffn_weight);
     std::unique_ptr<detail::WeightState> state_;
+    friend struct detail::FFNWeightState;
     friend class LoadedModule;
     friend class FFNModule;
 };
@@ -123,6 +159,7 @@ class LoadedModule {
     // Returns an owned output only after invocation, shape/type checks,
     // real Coral dispatch evidence and readback have all succeeded.
     std::vector<float> Run(TensorBinding activation, const PreparedWeight &weights);
+    TensorResult RunLeased(TensorBinding activation, const PreparedWeight &weights);
 
   private:
     std::unique_ptr<detail::ModuleState> state_;
@@ -141,6 +178,7 @@ class PointwiseModule {
     PointwiseModule(const PointwiseModule &) = delete;
     PointwiseModule &operator=(const PointwiseModule &) = delete;
     std::vector<float> Run(const std::vector<TensorBinding> &inputs);
+    TensorResult RunLeased(const std::vector<TensorBinding> &inputs);
   private:
     std::unique_ptr<detail::ModuleState> state_;
 };
