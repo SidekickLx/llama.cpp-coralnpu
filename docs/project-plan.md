@@ -28,7 +28,7 @@ MPACT 用于日常功能开发；Verilator 用于少量 RTL 实验；Renode 用�
 | - | - | - |
 | M1–M2 F32 后端（已完成） | 二维 F32 MUL_MAT 经 AOT 进入 MPACT；小 GGUF 模型短 prefill/decode | CPU 对照、真实 NPU dispatch、节点路由、长期存活 C/C++ runtime |
 | M3–M6 编译与内存（已完成） | StableHLO FFN、统一 AOT/JIT、缓存、优化、权重与中间值驻留、pool、静态 placement | 语义与数值检查、实际数据移动、缓存失效、内存高水位及 [M6 验收报告](m6-acceptance.md) |
-| **M7 单 NPU SoC（下一步）** | ARM Linux guest、自有 driver、IREE Linux transport、guest 内 llama.cpp 的 matmul 和完整 FFN | UART/启动与复位、MMIO/IRQ、ISA/内存/ABI gate、guest CPU 对照和真实 NPU 指令证据；D1–D5 全部通过 |
+| **M7 单 NPU SoC（进行中，D1 已验收）** | ARM Linux guest、自有 driver、IREE Linux transport、guest 内 llama.cpp 的 matmul 和完整 FFN | UART/启动与复位、MMIO/IRQ、ISA/内存/ABI gate、guest CPU 对照和真实 NPU 指令证据；D1–D5 全部通过 |
 | **M6Q W8A8/W4A8（M7 后）** | Q1 整数数值基线、Q2 packed W4 设备端解包与 INT8 计算，复用 M7 transport | MPACT 数学参考与真实整数 dispatch；至少一个量化 FFN 经已验收 SoC 路径执行；实际 packed 传输、误差与缓存报告 |
 | **M8 单 CPU／多 NPU（新增）** | 一个主控 CPU 管理 2/4 个 NPU 实例；独立任务、matmul 分片及 FFN 张量并行 | 架构契约、设备身份与独立执行证据、分片/归约正确性、故障隔离、流量与时间线报告 |
 
@@ -395,7 +395,7 @@ P1 的产物包括权重准备计划和新的输入布局 ABI；权重变化必�
 
 DMA overlap 是后续研究题。当前源码文档说明生成代码尚未接入 DMA driver，MPACT 也不能用来测量真实 DMA/compute overlap，不能把异步 API 或双缓冲结构本身当作带宽收益。[DMA 实现状态](https://github.com/google-coral/coralnpu-compiler/blob/main/docs/design/dma.md)
 
-## M7 单 NPU SoC：Renode ARM Linux、driver 与 llama.cpp（下一步）
+## M7 单 NPU SoC：Renode ARM Linux、driver 与 llama.cpp（进行中）
 
 **阶段定位**：紧接已验收 M6，先以 F32 完成单 NPU SoC。M7 负责从可启动平台推进到 guest 内的真实 llama.cpp 推理，量化不作为入口依赖。D1–D3 可分别交付，但只有 D4 与 D5 也通过，才标记 M7 完成并考虑首个 v0.1.0。
 
@@ -404,6 +404,8 @@ DMA overlap 是后续研究题。当前源码文档说明生成代码尚未接�
 现有 Renode 示例在 i.MX 8M Plus 的 Cortex-A53 Linux 中加载 CoralNPU 小程序，通过 MMIO 控制执行。以它作为系统基线，然后编写自己的 Linux platform driver。[系统示例说明](https://antmicro.com/blog/2026/07/renode-and-verilator-for-coral-npu)；[启动脚本](https://github.com/renode/renode/blob/master/scripts/complex/coral_npu/imx8mplus_linux_coral.resc)；[测试脚本](https://github.com/renode/renode/blob/master/tests/peripherals/imx8mplus_linux_coral_demo.robot)
 
 ### D1 复现系统与设备访问
+
+**状态：已验收（2026-11-26）。** 官方 4/4 与项目新增 4/4 通过，已固定镜像/关键运行文件校验值，保存 guest 内核配置、UART、地址窗口、NPU 指令计数及重新加载/整机重建证据。见 [D1 验证与兼容性差距](m7-d1-validation.md) 和 [可复现入口](../driver_lab/m7/README.md)。D2–D5 尚未完成，当前下一步是匹配 guest 的内核/模块构建环境及最小 platform driver。
 
 启动 Linux，运行官方 RVV 加法，追踪 host 地址、NPU 地址、TCM、CSR、boot PC、halt/reset 的对应关系。保存 guest kernel、rootfs、平台描述、模型版本和下载校验值。提供 UART 控制台、启动/停止/复位脚本与可重复加载的小程序入口；持续运行的平台与单次 kernel 提交分别管理。先保留示例 CPU 配置，M8 再固定单主控核基线。
 
@@ -743,7 +745,7 @@ M0–M6 的历史软件估算为 192–344 小时，不再把它称为某个 rel
 
 M6Q 原软件预算 96–184 小时保持不变；新增 SoC 量化回归与模型修复需在 M7 后重估。M8 先批准可审查的架构设计，再按每个可运行子 gate 估算实现；不预先承诺多 NPU 线性加速。各阶段按实际风险预留约 25% 调试余量，不把未知的 D4/D5/A2–A5 计作零工时。
 
-当前下一次工作从 M7 的可重现单 NPU Linux/UART/demo 与能力差距清单开始；量化和多 NPU 的代码实现按新顺序推进。
+M7 D1 的单 NPU Linux/UART/demo 与能力差距清单已验收；当前下一次工作从 D2 的匹配内核/模块构建和最小 driver 开始。量化和多 NPU 的代码实现按新顺序推进。
 
 # 十二 主要风险和应对
 
@@ -773,7 +775,7 @@ M6Q 原软件预算 96–184 小时保持不变；新增 SoC 量化回归与模�
 
 # 十三 第一轮工作安排（M0–M2 历史顺序）
 
-以下保留项目最初的工作安排；当前下一步以 M7 首个工作项为准。
+以下保留项目最初的工作安排；当前下一步为 M7 D2，D1 已独立验收。
 
 **第一次工作时段**：创建仓库，选 compiler revision，记录配套依赖和构建方式；下载并校验 stories260K F32，保存 CPU baseline。
 

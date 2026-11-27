@@ -47,6 +47,11 @@ M6Q retains its historical identifier so existing reports and branches remain va
 These are planned capabilities. The [project plan](docs/project-plan.md) defines
 their execution order, dependencies and acceptance gates.
 
+M7 D1 is accepted: the pinned ARM Linux / single-NPU demo and reset/reload
+checks pass (8/8). See the [SoC lab guide](driver_lab/m7/README.md) and
+[D1 environment, evidence and compatibility gaps](docs/m7-d1-validation.md).
+The project driver, IREE Linux transport and guest llama.cpp remain D2–D5 work.
+
 ## Features
 
 - **GGML integration:** an out-of-tree Coral backend for supported, contiguous

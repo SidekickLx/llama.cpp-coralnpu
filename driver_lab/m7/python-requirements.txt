@@ -1,0 +1,7 @@
+construct==2.10.68
+psutil==5.9.4
+pyelftools==0.30
+PyYAML==6.0.3
+robotframework==6.1
+robotframework-retryfailed==0.2.0
+telnetlib3==2.0.8

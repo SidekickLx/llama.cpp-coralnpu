@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "renode": {
+    "version": "1.17.0",
+    "build": "1.17.0+20260907gitf1dd1b4af",
+    "archive_url": "https://github.com/renode/renode/releases/download/v1.17.0/renode-1.17.0.linux-portable.tar.gz",
+    "archive_sha256": "4ba7c68b59e2447f188ef4b4b112fcccd2802582c460beedceb63b84e5605a5f",
+    "source_reference": "ab721d88e135a1bcb8ed2ecc5a38f51cbe61fdd2",
+    "infrastructure_source_reference": "066a7f13c052215632d469c995c89aea37c573b1",
+    "note": "Portable binary and source reference are distinct revisions. Tested scripts/platform match both; runtime file hashes identify the executed build."
+  },
+  "runtime_files": {
+    "renode": "822209a27168e2ce2e5e679ed481686b555c8e154745431b25d8b4104c34138f",
+    "Renode.dll": "b2087934786916d0e1101207a656a0145b776a0ce475528f7094470d5562c68f",
+    "Infrastructure.dll": "02b3510bed195f43c56aa8c7b08c7d5dacf03c02656fc53ff562718df68b3c9c",
+    "tests/peripherals/imx8mplus_linux_coral_demo.robot": "d642c58c3f2c09334f7a02b3f220ed0706dcaafe84e33e1d6db05ceba6027be5",
+    "scripts/complex/coral_npu/imx8mplus_linux_coral.resc": "a89af8f5cf2ed198f0f112a386b4f0a82da70dc0380072a9cf85dbbfde58d3ec",
+    "scripts/single-node/nxp-imx8mplus_linux.resc": "26bbd52944e7bb454dccc47db6aa02f2f46566f9bbd5f5f1b49839306cd96557",
+    "platforms/cpus/nxp-mimx8ml.repl": "25b5f3972e6980e4a14ea2e1e470d3f1c7909b18eda8119b0fd2587c4974e365",
+    "platform-lib/linux-x64/translate-arm-m-be.so": "fe4979c6b005faee9842cf590869c2cb49cbafbdd929353069f99de7d6bf9547",
+    "platform-lib/linux-x64/translate-arm-experimental-le.so": "7043e5cb5df27b6afc21bcd94ed223124ed6fe5250a0c8eb4a0d303dbeee68d2",
+    "platform-lib/linux-x64/translate-riscv-le.so": "bb06f30a6d155d07a02a104db140f11e54846f55df5ff545619a72bf97dc9219",
+    "platform-lib/linux-x64/translate-arm-be.so": "21a9dc55f2e062ed16f074901e284bfc4fc6aae7cde0f6c0560555113fcf91b8",
+    "platform-lib/linux-x64/translate-arm64-le.so": "fbfdf317dd99d04f11cf9b57f4a20ac6dc674d9bf42f6b820960bb8b916ff7b9",
+    "platform-lib/linux-x64/translate-arm-le.so": "66c069ed976a8ecfb839c4081a6ca804aa76ac4b5a41d0a8feeb9a65407701eb",
+    "platform-lib/linux-x64/translate-arm-m-le.so": "2e0950d917a7adf862c57907231caa53b28a39590d261c93fd966fb660a4d8ac",
+    "platform-lib/linux-x64/translate-riscv64-le.so": "b3ab7c2e9da04f49b6197874a6533f4bc47983cc0fb48b13c23666857ac5763e"
+  },
+  "assets": [
+    {
+      "name": "bl31.elf-s_67984-0399ce1fd2cc1be77a20338f8a47e02467287ef0",
+      "url": "https://dl.antmicro.com/projects/renode/bl31.elf-s_67984-0399ce1fd2cc1be77a20338f8a47e02467287ef0",
+      "bytes": 67984,
+      "sha256": "b0c71d7c50451404bd590b5ac024f29fdd8f8c98d36487b06f46b8011c655136"
+    },
+    {
+      "name": "coralnpu_v2_hello_world_add_floats.bin-s_65648-0e3f5d6ae173fa2e06f6b5f91906ef721516de4c",
+      "url": "https://dl.antmicro.com/projects/renode/coralnpu_v2_hello_world_add_floats.bin-s_65648-0e3f5d6ae173fa2e06f6b5f91906ef721516de4c",
+      "bytes": 65648,
+      "sha256": "8ad30a05adf7972c78a2a11906f95a16780d349c949b13a75c83089aabc3a12a"
+    },
+    {
+      "name": "coralnpu_v2_rvv_add_intrinsic.bin-s_67600-f938affcbbf6bef5f4eb64c57a026103dee1a3ac",
+      "url": "https://dl.antmicro.com/projects/renode/coralnpu_v2_rvv_add_intrinsic.bin-s_67600-f938affcbbf6bef5f4eb64c57a026103dee1a3ac",
+      "bytes": 67600,
+      "sha256": "76989857d1f929f2e866dc9e081194da0ce3d3fe7be594adc9debb3e07d3cdab"
+    },
+    {
+      "name": "frdm_imx8mplus_linux_bootsd_coralnpu.img-s_268435456-cdb480062eef74beaf1fe80c020637f84a5d4bc1",
+      "url": "https://dl.antmicro.com/projects/renode/frdm_imx8mplus_linux_bootsd_coralnpu.img-s_268435456-cdb480062eef74beaf1fe80c020637f84a5d4bc1",
+      "bytes": 268435456,
+      "sha256": "998ae0f86058803c52e2a4a1a31f0faf735fc6998222ecc43f110360868c6b17"
+    },
+    {
+      "name": "imx8mp-frdm.dtb-s_83584-a112d75a6de330d9bdd682c90e656491c2bd3c4e",
+      "url": "https://dl.antmicro.com/projects/renode/imx8mp-frdm.dtb-s_83584-a112d75a6de330d9bdd682c90e656491c2bd3c4e",
+      "bytes": 83584,
+      "sha256": "d1b7b0b37974a769d510d842b98d22b20259df6bc63c86fdaa28b85dcb2d6b89"
+    },
+    {
+      "name": "sd.img-s_268435456-b5a85f15cceb52baf5dc215966e809181fe14f31",
+      "url": "https://dl.antmicro.com/projects/renode/sd.img-s_268435456-b5a85f15cceb52baf5dc215966e809181fe14f31",
+      "bytes": 268435456,
+      "sha256": "bbce208e183c6f424bf769ae5a76276f93001ffffb1db7725a7f98eca4138ae7"
+    },
+    {
+      "name": "u-boot-s_10073016-46fad25d02e0cb851495d007cc4802cac4e08834",
+      "url": "https://dl.antmicro.com/projects/renode/u-boot-s_10073016-46fad25d02e0cb851495d007cc4802cac4e08834",
+      "bytes": 10073016,
+      "sha256": "1fcc2357b69cb1ff18f804ec9362087f44b8a9e7771c373a5c69c3b647b5276b"
+    },
+    {
+      "name": "u-boot-s_10073016-b1b07345dc1a11114194b13057c6d2884793bbfe",
+      "url": "https://dl.antmicro.com/projects/renode/u-boot-s_10073016-b1b07345dc1a11114194b13057c6d2884793bbfe",
+      "bytes": 10073016,
+      "sha256": "df8cee0343b145c36c1fe072f45bdf1fc0e092ef9a60a1f50a7be63b7cc45efb"
+    }
+  ],
+  "guest_members": {
+    "Image": {
+      "bytes": 26421760,
+      "sha256": "f7381c13b8ac4e45bb1e2858f66579a647d6f6cdfa57e24b26aa2f57eeba9bd0"
+    },
+    "imx8mp-frdm.dtb": {
+      "bytes": 84051,
+      "sha256": "3fcf9e6e0f73ad04124559beb40b8141828f5b2e44edda665f8c0d1cf64210c9"
+    },
+    "initramfs.cpio.gz": {
+      "bytes": 1554896,
+      "sha256": "d5410b45216d78a67c0d072b1ac6cd793bdc71c5db3b07299834914fe15169a3"
+    },
+    "boot.scr": {
+      "bytes": 352,
+      "sha256": "9529444e40407867e47f6341564e6c246cb2adec4d3501552f4988b27d018bab"
+    }
+  },
+  "guest_members_note": "Members of the locked Coral SD FAT image; bootloader DTB is a different file."
+}
